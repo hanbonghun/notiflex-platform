@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]
+  workflow_dispatch:   # app/ 변경 없이 직접 실행할 때
+
+permissions:
+  id-token: write   # Azure 로그인용 OIDC 토큰 발급
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - run: az acr login -n notiflex35130
+
+      - name: 이미지 빌드와 푸시
+        run: |
+          TAG="sha-${GITHUB_SHA::7}"
+          IMAGE="notiflex35130.azurecr.io/notiflex/api:$TAG"
+          docker build --build-arg VERSION="$TAG" -t "$IMAGE" app/
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
