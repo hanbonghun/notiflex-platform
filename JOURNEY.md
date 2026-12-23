@@ -14,7 +14,7 @@
 | ch2 | 2.7 첫 커밋 | ✅ | 2026-12-23 | |
 | ch3 | 3.2 GitOps 도구 | ✅ | 2026-12-23 | notiflex-smb Synced/Healthy. ArgoCD 매니페스트에 requests가 없어 노드 예약량은 설치 전과 같음 (CPU 1087m) |
 | ch3 | 3.3 기능 추가 | ✅ | 2026-12-23 | v0.1.1 `/version` 배포. git revert로 v0.1.0 롤백 후 다시 v0.1.1로 복구 확인 |
-| ch3 | 3.4 CI | ⬜ | | |
+| ch3 | 3.4 CI | ✅ | 2026-12-23 | GitHub Actions, OIDC 로그인(키 없음), AcrPush만 부여. 비공개 저장소의 무료 사용량이 소진되어 저장소를 공개로 전환 |
 | ch3 | 3.5 CI-CD 연결 | ⬜ | | |
 | ch4 | 4.2 메트릭 모니터링 | ⬜ | | |
 | ch4 | 4.3 로그 수집 | ⬜ | | |
@@ -43,6 +43,7 @@
 | 영역 | 선택 | 검토한 대안 | 선택 이유 |
 |------|------|-----------|----------|
 | 배포 자동화 (ch3.2) | ArgoCD | Flux, GitHub Actions 직접 배포, Spinnaker, Jenkins X | 웹 화면으로 배포 상태 확인, selfHeal, 자료가 많고 책의 이후 장과 이어짐 |
+| CI (ch3.4) | GitHub Actions | Jenkins, GitLab CI | 저장소가 GitHub에 있어 별도 서버가 필요 없고, Azure에 키 없이 OIDC로 로그인할 수 있음 |
 
 ## 현재 버전
 
