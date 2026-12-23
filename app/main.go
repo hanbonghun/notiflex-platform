@@ -10,6 +10,9 @@ import (
 	"time"
 )
 
+// 빌드할 때 -ldflags로 이미지 태그를 넣는다.
+var version = "dev"
+
 // Pod마다 따로 세는 인메모리 카운터. 재시작하면 0부터 다시 시작한다.
 var counter atomic.Int64
 
@@ -22,6 +25,15 @@ func writeJSON(w http.ResponseWriter, v any) {
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]string{"status": "ok"})
+}
+
+func handleVersion(podName string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, struct {
+			Version  string `json:"version"`
+			ServedBy string `json:"served_by"`
+		}{version, podName})
+	}
 }
 
 func handleID(podName string) http.HandlerFunc {
@@ -42,6 +54,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
+	mux.HandleFunc("GET /version", handleVersion(podName))
 	mux.HandleFunc("GET /id", handleID(podName))
 
 	srv := &http.Server{
@@ -49,6 +62,6 @@ func main() {
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	log.Printf("notiflex-api 시작: %s", srv.Addr)
+	log.Printf("notiflex-api %s 시작: %s", version, srv.Addr)
 	log.Fatal(srv.ListenAndServe())
 }
