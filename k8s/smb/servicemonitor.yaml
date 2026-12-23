@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: notiflex-api
+  namespace: notiflex
+  labels:
+    # Prometheus가 이 라벨이 있는 ServiceMonitor만 읽는다.
+    release: kube-prometheus
+spec:
+  selector:
+    matchLabels:
+      app: notiflex-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

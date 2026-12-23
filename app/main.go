@@ -56,10 +56,11 @@ func main() {
 	mux.HandleFunc("GET /health", handleHealth)
 	mux.HandleFunc("GET /version", handleVersion(podName))
 	mux.HandleFunc("GET /id", handleID(podName))
+	mux.HandleFunc("GET /metrics", handleMetrics)
 
 	srv := &http.Server{
 		Addr:              ":8080",
-		Handler:           mux,
+		Handler:           countRequests(mux),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("notiflex-api %s 시작: %s", version, srv.Addr)
