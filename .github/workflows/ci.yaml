@@ -8,7 +8,11 @@ on:
 
 permissions:
   id-token: write   # Azure 로그인용 OIDC 토큰 발급
-  contents: read
+  contents: write   # 매니페스트의 이미지 태그를 커밋
+
+# 연달아 푸시해도 태그 커밋이 겹치지 않도록 한 번에 하나씩 실행한다.
+concurrency:
+  group: ci
 
 jobs:
   build:
@@ -32,3 +36,15 @@ jobs:
           docker build --build-arg VERSION="$TAG" -t "$IMAGE" app/
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: 매니페스트 태그 변경
+        run: |
+          FILE=k8s/smb/deployment.yaml
+          sed -i "s#image: .*/notiflex/api:.*#image: ${IMAGE:?}#" "$FILE"
+          grep -F "image: $IMAGE" "$FILE"
+          if git diff --quiet; then echo "이미 같은 태그"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "deploy: notiflex-api ${IMAGE##*:}" "$FILE"
+          git pull --rebase origin main
+          git push origin HEAD:main
