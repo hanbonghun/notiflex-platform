@@ -16,7 +16,7 @@
 | ch3 | 3.3 기능 추가 | ✅ | 2026-12-23 | v0.1.1 `/version` 배포. git revert로 v0.1.0 롤백 후 다시 v0.1.1로 복구 확인 |
 | ch3 | 3.4 CI | ✅ | 2026-12-23 | GitHub Actions, OIDC 로그인(키 없음), AcrPush만 부여. 비공개 저장소의 무료 사용량이 소진되어 저장소를 공개로 전환 |
 | ch3 | 3.5 CI-CD 연결 | ✅ | 2026-12-23 | app/ 푸시만으로 배포 확인. CI 약 45초, ArgoCD 감지까지 약 4분 |
-| ch4 | 4.2 메트릭 모니터링 | ⬜ | | |
+| ch4 | 4.2 메트릭 모니터링 | ✅ | 2026-12-24 | kube-prometheus-stack을 Helm으로 설치. 노드 CPU requests 1087m → 1307m (33%). Prometheus에 8Gi 디스크를 붙이고 10일 보관. 앱에 `/metrics`를 추가하고 ServiceMonitor로 등록해 HTTP 요청 수도 수집 |
 | ch4 | 4.3 로그 수집 | ⬜ | | |
 | ch4 | 4.4 알림 | ⬜ | | |
 | ch5 | 5.2 트래픽 관리 | ⬜ | | |
@@ -44,6 +44,7 @@
 |------|------|-----------|----------|
 | 배포 자동화 (ch3.2) | ArgoCD | Flux, GitHub Actions 직접 배포, Spinnaker, Jenkins X | 웹 화면으로 배포 상태 확인, selfHeal, 자료가 많고 책의 이후 장과 이어짐 |
 | CI (ch3.4) | GitHub Actions | 따로 비교하지 않음 (책 구성을 따름) | 저장소가 GitHub에 있어 별도 서버가 필요 없고, Azure에 키 없이 OIDC로 로그인할 수 있음 |
+| 메트릭 모니터링 (ch4.2) | Prometheus + Grafana | 따로 비교하지 않음 (책 구성을 따름) | 구독료가 없고, 쿠버네티스 모니터링에 널리 쓰이며, 이후 로그와 트레이스도 Grafana에서 함께 볼 수 있음 |
 
 ## 현재 버전
 
@@ -51,8 +52,12 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.25 | |
-| Notiflex 이미지 | sha-e5f389c | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포 |
+| Notiflex 이미지 | sha-9a960ae | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics` 추가 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
+| kube-prometheus-stack (Helm) | 96.9.4 | 2026-12-24 설치 |
+| Prometheus | v3.17.0 | 2026-12-24 설치 |
+| Grafana | 13.4.1 | 2026-12-24 설치 |
+| Alertmanager | v0.35.1 | 2026-12-24 설치 |
 | Kafka | | |
 | OTel SDK | | |
 
@@ -60,7 +65,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD, Prometheus, Grafana |
 
 ## 트러블슈팅 이력
 

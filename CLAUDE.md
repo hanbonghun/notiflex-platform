@@ -9,6 +9,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - 인프라: AKS Free 티어, 노드 1대
 - CI: GitHub Actions (OIDC 로그인, 저장된 키 없음)
 - CD: ArgoCD (`argocd` 네임스페이스)
+- 모니터링: Prometheus, Grafana (`monitoring` 네임스페이스, Helm으로 설치)
 
 ## Azure 설정
 
@@ -29,6 +30,8 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 - `app/`: Go 애플리케이션
 - `k8s/smb/`: 쿠버네티스 매니페스트
+- `k8s/monitoring/`: Grafana 대시보드 (ArgoCD가 관리하지 않음)
+- `helm-values/`: Helm 차트 설정값
 - `.github/workflows/`: CI 파이프라인
 - `argocd/`: ArgoCD Application
 - `.claude/commands/`: 커스텀 명령 (`/update-docs`)
