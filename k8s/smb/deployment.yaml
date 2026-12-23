@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: notiflex35130.azurecr.io/notiflex/api:v0.1.1
+          image: notiflex35130.azurecr.io/notiflex/api:v0.1.0
           ports:
             - name: http
               containerPort: 8080
