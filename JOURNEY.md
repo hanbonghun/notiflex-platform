@@ -8,14 +8,14 @@
 |------|---------|------|--------|------|
 | ch2 | 2.2 설치 확인 | ✅ | 2026-12-23 | 2.7 커밋 전에 확인 |
 | ch2 | 2.3 Azure CLI 설정 | ✅ | 2026-12-22 | 공급자 7개 등록 확인, koreacentral vCPU 한도 4 (전체, DASv5 모두) |
-| ch2 | 2.4 GitHub 저장소 | ✅ | 2026-12-23 | 비공개 저장소, 2.7 커밋 전에 확인 |
+| ch2 | 2.4 GitHub 저장소 | ✅ | 2026-12-23 | 2.7 커밋 전에 확인. 비공개로 시작했고 3.4에서 공개로 전환 |
 | ch2 | 2.5 AKS 클러스터 | ✅ | 2026-12-22 | Free 티어, OIDC issuer 켬. 시스템 Pod requests: CPU 992m / 3860m, 메모리 1Gi (생성 직후) |
 | ch2 | 2.6 빌드/배포 | ✅ | 2026-12-22 | ACR Basic 생성, Pod 2개 Running. 배포 후 노드 CPU requests 1087m / 3860m |
 | ch2 | 2.7 첫 커밋 | ✅ | 2026-12-23 | |
-| ch3 | 3.2 GitOps 도구 | ✅ | 2026-12-23 | notiflex-smb Synced/Healthy. ArgoCD 매니페스트에 requests가 없어 노드 예약량은 설치 전과 같음 (CPU 1087m) |
+| ch3 | 3.2 GitOps 도구 | ✅ | 2026-12-23 | notiflex-smb Synced/Healthy. ArgoCD 매니페스트에 requests가 없어 노드 예약량은 설치 전과 같음 (CPU 1087m). 실제 사용량은 Pod 7개 합계 CPU 약 9m, 메모리 약 216Mi (3장 종료 시, 유휴 상태) |
 | ch3 | 3.3 기능 추가 | ✅ | 2026-12-23 | v0.1.1 `/version` 배포. git revert로 v0.1.0 롤백 후 다시 v0.1.1로 복구 확인 |
 | ch3 | 3.4 CI | ✅ | 2026-12-23 | GitHub Actions, OIDC 로그인(키 없음), AcrPush만 부여. 비공개 저장소의 무료 사용량이 소진되어 저장소를 공개로 전환 |
-| ch3 | 3.5 CI-CD 연결 | ⬜ | | |
+| ch3 | 3.5 CI-CD 연결 | ✅ | 2026-12-23 | app/ 푸시만으로 배포 확인. CI 약 45초, ArgoCD 감지까지 약 4분 |
 | ch4 | 4.2 메트릭 모니터링 | ⬜ | | |
 | ch4 | 4.3 로그 수집 | ⬜ | | |
 | ch4 | 4.4 알림 | ⬜ | | |
@@ -43,7 +43,7 @@
 | 영역 | 선택 | 검토한 대안 | 선택 이유 |
 |------|------|-----------|----------|
 | 배포 자동화 (ch3.2) | ArgoCD | Flux, GitHub Actions 직접 배포, Spinnaker, Jenkins X | 웹 화면으로 배포 상태 확인, selfHeal, 자료가 많고 책의 이후 장과 이어짐 |
-| CI (ch3.4) | GitHub Actions | Jenkins, GitLab CI | 저장소가 GitHub에 있어 별도 서버가 필요 없고, Azure에 키 없이 OIDC로 로그인할 수 있음 |
+| CI (ch3.4) | GitHub Actions | 따로 비교하지 않음 (책 구성을 따름) | 저장소가 GitHub에 있어 별도 서버가 필요 없고, Azure에 키 없이 OIDC로 로그인할 수 있음 |
 
 ## 현재 버전
 
@@ -51,7 +51,7 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.25 | |
-| Notiflex 이미지 | v0.1.1 | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가 |
+| Notiflex 이미지 | sha-e5f389c | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | Kafka | | |
 | OTel SDK | | |
@@ -68,4 +68,6 @@
 
 | 챕터 | 문제 | 해결 |
 |------|------|------|
-| | | |
+| ch3 | 비공개 저장소에서 GitHub Actions 무료 사용량(월 $12)이 소진되고 예산이 $0이라 실행할 수 없음 | 커밋 기록에 민감정보가 없는지 확인한 뒤 저장소를 공개로 전환. 공개 저장소는 기본 러너가 무료 |
+| ch3 | `argocd app get`에서 `PermissionDenied` | 앱 이름 오타. ArgoCD는 없는 앱에도 같은 오류를 내므로 `argocd app list`로 이름부터 확인 |
+| ch3 | 워크플로 파일을 푸시한 직후 `gh workflow run`이 404 | GitHub가 워크플로를 등록하기 전이었음. 몇 초 뒤 다시 실행하면 성공 |
