@@ -12,8 +12,8 @@
 | ch2 | 2.5 AKS 클러스터 | ✅ | 2026-12-22 | Free 티어, OIDC issuer 켬. 시스템 Pod requests: CPU 992m / 3860m, 메모리 1Gi (생성 직후) |
 | ch2 | 2.6 빌드/배포 | ✅ | 2026-12-22 | ACR Basic 생성, Pod 2개 Running. 배포 후 노드 CPU requests 1087m / 3860m |
 | ch2 | 2.7 첫 커밋 | ✅ | 2026-12-23 | |
-| ch3 | 3.2 GitOps 도구 | ⬜ | | |
-| ch3 | 3.3 기능 추가 | ⬜ | | |
+| ch3 | 3.2 GitOps 도구 | ✅ | 2026-12-23 | notiflex-smb Synced/Healthy. ArgoCD 매니페스트에 requests가 없어 노드 예약량은 설치 전과 같음 (CPU 1087m) |
+| ch3 | 3.3 기능 추가 | ✅ | 2026-12-23 | v0.1.1 `/version` 배포. git revert로 v0.1.0 롤백 후 다시 v0.1.1로 복구 확인 |
 | ch3 | 3.4 CI | ⬜ | | |
 | ch3 | 3.5 CI-CD 연결 | ⬜ | | |
 | ch4 | 4.2 메트릭 모니터링 | ⬜ | | |
@@ -42,7 +42,7 @@
 
 | 영역 | 선택 | 검토한 대안 | 선택 이유 |
 |------|------|-----------|----------|
-| | | | |
+| 배포 자동화 (ch3.2) | ArgoCD | Flux, GitHub Actions 직접 배포, Spinnaker, Jenkins X | 웹 화면으로 배포 상태 확인, selfHeal, 자료가 많고 책의 이후 장과 이어짐 |
 
 ## 현재 버전
 
@@ -50,8 +50,8 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.25 | |
-| Notiflex 이미지 | v0.1.0 | 2026-12-22 최초 배포 |
-| ArgoCD | | |
+| Notiflex 이미지 | v0.1.1 | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가 |
+| ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | Kafka | | |
 | OTel SDK | | |
 
@@ -59,7 +59,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2 |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD |
 
 ## 트러블슈팅 이력
 
