@@ -10,8 +10,9 @@ spec:
   groups:
     - name: notiflex-alerts
       rules:
+        # increase는 추정값이라 2회 재시작이 2.2로 나올 수 있다. 3회부터 울리도록 2.5와 비교한다.
         - alert: PodRestartTooMany
-          expr: increase(kube_pod_container_status_restarts_total{namespace="notiflex"}[5m]) > 2
+          expr: increase(kube_pod_container_status_restarts_total{namespace="notiflex"}[5m]) > 2.5
           for: 1m
           labels:
             severity: warning
