@@ -17,7 +17,7 @@
 | ch3 | 3.4 CI | ✅ | 2026-12-23 | GitHub Actions, OIDC 로그인(키 없음), AcrPush만 부여. 비공개 저장소의 무료 사용량이 소진되어 저장소를 공개로 전환 |
 | ch3 | 3.5 CI-CD 연결 | ✅ | 2026-12-23 | app/ 푸시만으로 배포 확인. CI 약 45초, ArgoCD 감지까지 약 4분 |
 | ch4 | 4.2 메트릭 모니터링 | ✅ | 2026-12-24 | kube-prometheus-stack을 Helm으로 설치. 노드 CPU requests 1087m → 1307m (33%). Prometheus에 8Gi 디스크를 붙이고 10일 보관. 앱에 `/metrics`를 추가하고 ServiceMonitor로 등록해 HTTP 요청 수도 수집 |
-| ch4 | 4.3 로그 수집 | ⬜ | | |
+| ch4 | 4.3 로그 수집 | ✅ | 2026-12-24 | Loki와 Fluent Bit을 Helm으로 설치. 노드 CPU requests 1307m → 1327m (34%). Loki에 8Gi 디스크를 붙이고 7일 보관. Grafana에 데이터소스를 등록하고 `{namespace="notiflex"}` 조회 확인. 앱이 시작할 때만 로그를 남겨 요청 로그를 추가 |
 | ch4 | 4.4 알림 | ⬜ | | |
 | ch5 | 5.2 트래픽 관리 | ⬜ | | |
 | ch5 | 5.3 무중단 배포 | ⬜ | | |
@@ -45,6 +45,7 @@
 | 배포 자동화 (ch3.2) | ArgoCD | Flux, GitHub Actions 직접 배포, Spinnaker, Jenkins X | 웹 화면으로 배포 상태 확인, selfHeal, 자료가 많고 책의 이후 장과 이어짐 |
 | CI (ch3.4) | GitHub Actions | 따로 비교하지 않음 (책 구성을 따름) | 저장소가 GitHub에 있어 별도 서버가 필요 없고, Azure에 키 없이 OIDC로 로그인할 수 있음 |
 | 메트릭 모니터링 (ch4.2) | Prometheus + Grafana | 따로 비교하지 않음 (책 구성을 따름) | 구독료가 없고, 쿠버네티스 모니터링에 널리 쓰이며, 이후 로그와 트레이스도 Grafana에서 함께 볼 수 있음 |
+| 로그 수집 (ch4.3) | Loki + Fluent Bit | 따로 비교하지 않음 (책 구성을 따름) | 라벨만 색인해 자원을 적게 쓰고, 이미 설치한 Grafana에서 메트릭과 함께 볼 수 있음 |
 
 ## 현재 버전
 
@@ -52,12 +53,14 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.25 | |
-| Notiflex 이미지 | sha-9a960ae | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics` 추가 |
+| Notiflex 이미지 | sha-96f9903 | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | kube-prometheus-stack (Helm) | 96.9.4 | 2026-12-24 설치 |
 | Prometheus | v3.17.0 | 2026-12-24 설치 |
 | Grafana | 13.4.1 | 2026-12-24 설치 |
 | Alertmanager | v0.35.1 | 2026-12-24 설치 |
+| Loki | 3.7.11 (차트 grafana-community/loki 22.6.1) | 2026-12-24 설치 |
+| Fluent Bit | 5.2.2 (차트 fluent/fluent-bit 0.59.1) | 2026-12-24 설치 |
 | Kafka | | |
 | OTel SDK | | |
 
@@ -65,7 +68,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD, Prometheus, Grafana |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit |
 
 ## 트러블슈팅 이력
 
@@ -76,3 +79,6 @@
 | ch3 | 비공개 저장소에서 GitHub Actions 무료 사용량(월 $12)이 소진되고 예산이 $0이라 실행할 수 없음 | 커밋 기록에 민감정보가 없는지 확인한 뒤 저장소를 공개로 전환. 공개 저장소는 기본 러너가 무료 |
 | ch3 | `argocd app get`에서 `PermissionDenied` | 앱 이름 오타. ArgoCD는 없는 앱에도 같은 오류를 내므로 `argocd app list`로 이름부터 확인 |
 | ch3 | 워크플로 파일을 푸시한 직후 `gh workflow run`이 404 | GitHub가 워크플로를 등록하기 전이었음. 몇 초 뒤 다시 실행하면 성공 |
+| ch4 | 책의 `grafana/loki` 차트는 2026-03부터 기업용(GEL) 전용이고 `grafana/fluent-bit` 차트는 지원 중단 상태 | `grafana-community/loki`와 공식 `fluent/fluent-bit` 차트로 설치 |
+| ch4 | Loki 차트에서 `Monolithic` 모드만 지정하면 `more than zero replicas configured for both` 오류로 렌더링 실패 | 다른 모드의 `read`, `write`, `backend` replicas를 0으로 지정 |
+| ch4 | 새로 배포한 파드의 로그가 약 45초 동안 Loki에 없음 | Fluent Bit이 새 로그 파일을 주기적으로 찾기 때문. 파일을 찾은 뒤에는 처음부터 읽어 빠진 로그가 없음 |
