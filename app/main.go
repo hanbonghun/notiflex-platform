@@ -60,7 +60,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":8080",
-		Handler:           countRequests(mux),
+		Handler:           logRequests(countRequests(mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("notiflex-api %s 시작: %s", version, srv.Addr)
