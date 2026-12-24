@@ -10,6 +10,8 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - CI: GitHub Actions (OIDC 로그인, 저장된 키 없음)
 - CD: ArgoCD (`argocd` 네임스페이스)
 - 모니터링: Prometheus, Grafana (`monitoring` 네임스페이스, Helm으로 설치)
+- 로그: Loki, Fluent Bit (`monitoring` 네임스페이스, Helm으로 설치)
+- 알림: PrometheusRule, Alertmanager (받을 곳은 아직 연결하지 않음)
 
 ## Azure 설정
 
@@ -29,8 +31,8 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 ## 디렉터리
 
 - `app/`: Go 애플리케이션
-- `k8s/smb/`: 쿠버네티스 매니페스트
-- `k8s/monitoring/`: Grafana 대시보드 (ArgoCD가 관리하지 않음)
+- `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 ServiceMonitor와 알림 규칙 포함)
+- `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD가 관리하지 않아 `kubectl apply`로 적용)
 - `helm-values/`: Helm 차트 설정값
 - `.github/workflows/`: CI 파이프라인
 - `argocd/`: ArgoCD Application
@@ -45,6 +47,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 - `k8s/smb/`의 리소스는 `kubectl`로 직접 고치지 않고 Git으로 바꾼다. 롤백은 `git revert`로 한다.
 - CI가 `main`에 커밋하므로 작업 전에 `git pull`을 먼저 한다.
+- ServiceMonitor와 PrometheusRule에는 `release: kube-prometheus` 라벨을 붙인다. 없으면 Prometheus가 읽지 않는다.
 
 ## 행동 규칙
 
