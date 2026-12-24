@@ -18,7 +18,7 @@
 | ch3 | 3.5 CI-CD 연결 | ✅ | 2026-12-23 | app/ 푸시만으로 배포 확인. CI 약 45초, ArgoCD 감지까지 약 4분 |
 | ch4 | 4.2 메트릭 모니터링 | ✅ | 2026-12-24 | kube-prometheus-stack을 Helm으로 설치. 노드 CPU requests 1087m → 1307m (33%). Prometheus에 8Gi 디스크를 붙이고 10일 보관. 앱에 `/metrics`를 추가하고 ServiceMonitor로 등록해 HTTP 요청 수도 수집 |
 | ch4 | 4.3 로그 수집 | ✅ | 2026-12-24 | Loki와 Fluent Bit을 Helm으로 설치. 노드 CPU requests 1307m → 1327m (34%). Loki에 8Gi 디스크를 붙이고 7일 보관. Grafana에 데이터소스를 등록하고 `{namespace="notiflex"}` 조회 확인. 앱이 시작할 때만 로그를 남겨 요청 로그를 추가 |
-| ch4 | 4.4 알림 | ⬜ | | |
+| ch4 | 4.4 알림 | ✅ | 2026-12-24 | `PodRestartTooMany` 규칙을 `k8s/smb/`에 두고 ArgoCD로 반영, Prometheus 로드 확인. promtool로 재시작 0~3회를 시험. 클러스터에서 실제로 울려 보지는 않았고, 알림을 받을 곳(Slack 등)은 연결하지 않음 |
 | ch5 | 5.2 트래픽 관리 | ⬜ | | |
 | ch5 | 5.3 무중단 배포 | ⬜ | | |
 | ch6 | 6.1 캐시 | ⬜ | | |
@@ -46,6 +46,7 @@
 | CI (ch3.4) | GitHub Actions | 따로 비교하지 않음 (책 구성을 따름) | 저장소가 GitHub에 있어 별도 서버가 필요 없고, Azure에 키 없이 OIDC로 로그인할 수 있음 |
 | 메트릭 모니터링 (ch4.2) | Prometheus + Grafana | 따로 비교하지 않음 (책 구성을 따름) | 구독료가 없고, 쿠버네티스 모니터링에 널리 쓰이며, 이후 로그와 트레이스도 Grafana에서 함께 볼 수 있음 |
 | 로그 수집 (ch4.3) | Loki + Fluent Bit | 따로 비교하지 않음 (책 구성을 따름) | 라벨만 색인해 자원을 적게 쓰고, 이미 설치한 Grafana에서 메트릭과 함께 볼 수 있음 |
+| 알림 (ch4.4) | PrometheusRule + Alertmanager | Loki ruler, Grafana Alerting (책의 추천을 따름) | 4.2에서 함께 설치되어 추가 설치가 없고, 규칙을 Git에 두어 ArgoCD로 반영할 수 있음 |
 
 ## 현재 버전
 
@@ -82,3 +83,4 @@
 | ch4 | 책의 `grafana/loki` 차트는 2026-03부터 기업용(GEL) 전용이고 `grafana/fluent-bit` 차트는 지원 중단 상태 | `grafana-community/loki`와 공식 `fluent/fluent-bit` 차트로 설치 |
 | ch4 | Loki 차트에서 `Monolithic` 모드만 지정하면 `more than zero replicas configured for both` 오류로 렌더링 실패 | 다른 모드의 `read`, `write`, `backend` replicas를 0으로 지정 |
 | ch4 | 새로 배포한 파드의 로그가 약 45초 동안 Loki에 없음 | Fluent Bit이 새 로그 파일을 주기적으로 찾기 때문. 파일을 찾은 뒤에는 처음부터 읽어 빠진 로그가 없음 |
+| ch4 | 책의 재시작 알림 `increase(...[5m]) > 2`가 재시작 2회에도 울림 | `increase`는 추정값이라 2회가 2.22로 계산될 수 있음. 기준을 2.5로 바꿔 3회부터 울리게 함 |
