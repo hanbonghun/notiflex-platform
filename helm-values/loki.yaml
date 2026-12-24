@@ -1,0 +1,53 @@
+# loki (grafana-community) 22.6.1
+deploymentMode: Monolithic
+
+loki:
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  # filesystem, tsdb, v13 스키마를 자동으로 만든다.
+  useTestSchema: true
+  storage:
+    type: filesystem
+    bucketNames:
+      chunks: chunks
+      ruler: ruler
+      admin: admin
+  limits_config:
+    retention_period: 168h
+  compactor:
+    retention_enabled: true
+    delete_request_store: filesystem
+
+singleBinary:
+  replicas: 1
+  # 규칙 파일을 읽는 보조 컨테이너. 알림은 4.4에서 Prometheus로 만든다.
+  sidecar: false
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+  # 클러스터를 중지하면 Pod가 다시 만들어지므로 디스크에 저장한다.
+  persistence:
+    storageClass: managed-csi
+    size: 8Gi
+
+# 역할별로 Pod를 나누는 모드의 구성 요소. 기본값이 켜져 있어 0으로 둔다.
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+
+# 노드 1대에서는 쓰지 않는 부가 구성 요소를 끈다.
+gateway:
+  enabled: false
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+lokiCanary:
+  enabled: false
+test:
+  enabled: false

@@ -1,0 +1,43 @@
+# fluent-bit (fluent) 0.59.1
+testFramework:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+
+config:
+  # DB에 읽은 위치를 적어 두어 Fluent Bit이 재시작해도 이어서 읽는다.
+  inputs: |
+    [INPUT]
+        Name tail
+        Path /var/log/containers/*.log
+        multiline.parser docker, cri
+        Tag kube.*
+        DB /var/log/fluent-bit-containers.db
+        Read_from_Head On
+        Mem_Buf_Limit 5MB
+        Skip_Long_Lines On
+
+  # 로그에 네임스페이스, Pod 이름 같은 쿠버네티스 정보를 붙인다.
+  filters: |
+    [FILTER]
+        Name kubernetes
+        Match kube.*
+        Merge_Log Off
+        Labels On
+        Annotations Off
+        K8S-Logging.Exclude On
+
+  # 붙인 정보는 Loki 라벨로 보내고, 본문은 원래 로그 한 줄만 남긴다.
+  outputs: |
+    [OUTPUT]
+        Name loki
+        Match kube.*
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        Labels job=fluent-bit, namespace=$kubernetes['namespace_name'], pod=$kubernetes['pod_name'], container=$kubernetes['container_name']
+        Remove_Keys kubernetes, stream, time, _p
+        Drop_Single_Key raw
+        Retry_Limit 5
