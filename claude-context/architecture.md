@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 6장 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 7.3(App of Apps) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -81,13 +81,14 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
 
 | 대상 | 원본 | 적용 방법 |
 |------|------|-----------|
-| 앱, Service, Gateway, 앱의 알림 규칙 | `k8s/smb/` | ArgoCD |
+| 앱, Service, Gateway, 앱의 알림 규칙 | `k8s/smb/` | ArgoCD (`notiflex-smb`) |
 | Valkey, Prometheus, Grafana, Loki, Fluent Bit | `helm-values/` | Helm을 직접 실행 |
-| Grafana 대시보드, Loki 데이터소스 | `k8s/monitoring/` | `kubectl apply` |
+| Grafana 대시보드, Loki 데이터소스 | `k8s/monitoring/` | ArgoCD (`monitoring-config`) |
 | Key Vault 연결 설정 | `k8s/secrets/` | ID를 채워 `kubectl apply` |
 | Valkey의 Secret | Git에 없음 | `kubectl`로 생성 |
-| Argo Rollouts 플러그인과 권한 | `k8s/argo-rollouts/` | `kubectl apply` 후 컨트롤러 재시작 |
-| ArgoCD Application | `argocd/` | `kubectl apply` |
+| Argo Rollouts 플러그인과 권한 | `k8s/argo-rollouts/` | ArgoCD (`argo-rollouts-config`). ConfigMap이 바뀌면 컨트롤러를 직접 재시작 |
+| ArgoCD Application | `argocd/apps/` | ArgoCD (`root-app`) |
+| `root-app` | `argocd/root-app.yaml` | `kubectl apply` |
 | ArgoCD, Argo Rollouts | 공식 설치 파일 (버전은 `JOURNEY.md`) | `kubectl apply` |
 | istiod, Envoy, CSI 드라이버 | AKS 기능 | Azure가 관리 |
 

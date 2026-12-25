@@ -36,12 +36,12 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 - `app/`: Go 애플리케이션
 - `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 PodMonitor와 알림 규칙 포함)
-- `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD가 관리하지 않아 `kubectl apply`로 적용)
+- `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD `monitoring-config`가 적용)
 - `k8s/secrets/`: Key Vault 연결 설정. 테넌트 ID가 필요해 Git에는 자리만 두고, 파일 위쪽의 명령으로 직접 적용
-- `k8s/argo-rollouts/`: Argo Rollouts의 Gateway API 플러그인과 권한 (`kubectl apply`로 적용)
+- `k8s/argo-rollouts/`: Argo Rollouts의 Gateway API 플러그인과 권한 (ArgoCD `argo-rollouts-config`가 적용)
 - `helm-values/`: Helm 차트 설정값
 - `.github/workflows/`: CI 파이프라인
-- `argocd/`: ArgoCD Application
+- `argocd/`: `root-app.yaml`(직접 등록하는 상위 앱)과 `apps/`(root-app이 관리하는 Application). 앱을 추가하려면 `apps/`에 파일을 넣고 푸시한다
 - `.claude/commands/`: 커스텀 명령 (`/update-docs`)
 - `claude-context/architecture.md`: 현재 아키텍처(컴포넌트, 연결, 설정). 구성을 바꾸기 전에 읽고, 바꾼 뒤 현재 상태로 고친다
 - `docs/architecture-decisions.md`: 도구와 구조를 정한 이유(ADR). 도구를 바꾸자는 의견은 이 기록을 근거로 답한다

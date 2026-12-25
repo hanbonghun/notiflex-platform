@@ -26,7 +26,7 @@
 | ch6 | 6.3 Canary 전환 | ✅ | 2026-12-25 | 20%에서 사람이 승인하고 50%, 80%를 30초씩 거쳐 100%. Gateway API 플러그인이 HTTPRoute의 비율을 조절. 임시 네임스페이스에서 전환과 중단을 먼저 시험한 뒤 Rollout을 지우지 않고 전략만 변경. 20% 단계에서 외부 호출 435건 중 83건(19%)이 새 버전으로 감. 전략 변경 436건, 100%까지 진행 821건 모두 실패 0건. 실제 서비스에서 중단은 시험하지 않음. 카나리 중 새 버전의 메트릭이 빠지던 문제는 PodMonitor로 바꿔 해결(다음 카나리에서 확인 필요) |
 | ch6 | 6.4 아키텍처 정리 | ✅ | 2026-12-25 | `claude-context/architecture.md`에 컴포넌트, 연결, 설정을 클러스터에서 조회해 정리 |
 | ch7 | 7.2 멀티 노드풀 | ⬜ | | vCPU 한도 4개를 모두 써서 `apipool`, `workerpool`, `opspool`을 노드 0대로만 생성(2026-12-25). 워크로드는 아직 분리되지 않았고 모두 `systempool`에서 실행. 임시 Pod로 nodeSelector가 맞지 않을 때의 Pending 확인. 앱의 nodeSelector는 아직 추가하지 않음 |
-| ch7 | 7.3 App of Apps | ⬜ | | |
+| ch7 | 7.3 App of Apps | ✅ | 2026-12-25 | root-app이 `argocd/apps/`의 앱 3개(`notiflex-smb`, `monitoring-config`, `argo-rollouts-config`)를 관리. 등록할 때 파드가 다시 뜨지 않았고 외부 호출 384건 실패 0건. `monitoring-config`를 지우자 약 1초 만에 다시 만들어지고 대시보드는 유지됨. Helm으로 설치한 도구는 아직 옮기지 않음 |
 | ch7 | 7.4 멀티테넌시 | ⬜ | | |
 | ch8 | 8.1 메시징 | ⬜ | | |
 | ch8 | 8.2 트레이싱 | ⬜ | | |
@@ -56,6 +56,7 @@
 | 캐시 (ch6.1) | Valkey (공식 Helm 차트) | Redis, Bitnami 차트 | 라이선스가 BSD이고 Redis 명령을 그대로 쓸 수 있음. Bitnami 차트는 이미지 태그가 `latest`라 버전을 고정한 공식 차트를 사용 |
 | 시크릿 관리 (ch6.2) | Key Vault + Secrets Store CSI Driver | External Secrets Operator, Sealed Secrets, 쿠버네티스 Secret (책의 추천을 따름) | AKS 애드온이라 설치와 관리를 Azure가 맡고, 저장된 키 없이 워크로드 ID로 읽을 수 있음. 앱은 값을 쿠버네티스 Secret에 복사하지 않고 파일로 받음 |
 | 배포 전략 (ch6.3) | Argo Rollouts Canary + Gateway API 플러그인 | Blue/Green 유지, 플러그인 없는 Canary(책 구성) | 새 버전의 문제를 일부 요청에서 먼저 발견할 수 있음. 플러그인이 없으면 Gateway가 옛 버전으로만 요청을 보내 비율이 실제 트래픽에 반영되지 않음 |
+| 여러 앱 관리 (ch7.3) | App of Apps | ApplicationSet, 수동 등록 | 모양이 서로 다른 앱이 몇 개뿐이라 템플릿이 필요 없고, 폴더에 파일만 추가하면 앱이 등록됨 |
 
 ## 현재 버전
 
@@ -114,3 +115,4 @@
 | ch6 | ArgoCD의 selfHeal이 배포 중 바뀐 비율을 Git 값으로 되돌릴 수 있음 | `ignoreDifferences`로 비율만 비교에서 제외. `RespectIgnoreDifferences`는 추가한 경로까지 무시될 수 있어 쓰지 않음 |
 | ch6 | 카나리 20% 단계의 새 Pod가 약 3분 동안 Prometheus에 수집되지 않음 | ServiceMonitor가 옛 버전만 가리키는 Service를 따라가기 때문. Pod를 직접 수집하는 PodMonitor로 바꾸고 버전 구분 라벨을 붙임 |
 | ch7 | `apipool`을 1대로 늘리면 `ErrCode_InsufficientVCPUQuota` | koreacentral의 남은 vCPU가 0인데 2개가 필요함. 무료 계정은 한도 증가를 요청할 수 없어 0대로 둠. 노드를 하나 더 띄우는 방식의 업그레이드도 같은 이유로 실패할 수 있음 |
+| ch7 | 책은 sync-wave의 앞 앱이 Healthy가 되어야 다음 앱이 시작된다고 설명 | ArgoCD는 기본으로 Application의 상태를 확인하지 않는 것으로 알고 있어(직접 시험하지 않음) sync-wave에 의존하지 않음 |
