@@ -1,0 +1,69 @@
+# Strimzi가 이 내용을 읽어 Kafka를 만든다. 1대가 메타데이터 관리(controller)와 메시지 저장(broker)을 함께 맡는다.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: main
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: notiflex-kafka
+  annotations:
+    # 파일이 지워져도 ArgoCD가 Kafka를 지우지 않는다.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+        class: managed-csi
+        kraftMetadata: shared
+        deleteClaim: false   # Kafka를 지워도 디스크는 남긴다.
+  jvmOptions:
+    "-Xms": 512m
+    "-Xmx": 512m
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 1536Mi
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: notiflex-kafka
+  namespace: kafka
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  kafka:
+    version: 4.4.0
+    metadataVersion: 4.4-IV2
+    listeners:
+      # 클러스터 안에서만 접속한다. 인증과 암호화는 없다.
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    config:
+      # 1대뿐이라 복제하지 않는다.
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      # 토픽은 topic.yaml로만 만든다.
+      auto.create.topics.enable: false
+  entityOperator:
+    topicOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 512Mi

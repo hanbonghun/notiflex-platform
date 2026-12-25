@@ -1,0 +1,17 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: notifications
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: notiflex-kafka
+  annotations:
+    # 토픽을 지우면 쌓인 메시지도 사라지므로 ArgoCD가 지우지 않게 한다.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  partitions: 3   # 같은 그룹의 워커를 3개까지 나눠 처리할 수 있다.
+  replicas: 1
+  config:
+    # 디스크 5Gi가 차지 않도록 7일 또는 파티션당 1GiB까지만 보관한다.
+    retention.ms: 604800000
+    retention.bytes: 1073741824
