@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notiflex-api-preview
+  namespace: notiflex
+  labels:
+    # ServiceMonitor가 같은 Pod를 두 번 수집하지 않도록 notiflex-api와 다른 라벨을 쓴다.
+    app: notiflex-api-preview
+spec:
+  type: ClusterIP
+  selector:
+    app: notiflex-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

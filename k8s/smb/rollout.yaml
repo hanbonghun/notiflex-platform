@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: notiflex-api
+  namespace: notiflex
+  labels:
+    app: notiflex-api
+spec:
+  replicas: 2
+  strategy:
+    blueGreen:
+      activeService: notiflex-api
+      previewService: notiflex-api-preview
+      # 새 버전을 미리보기 Service로 확인한 뒤 사람이 승인해야 전환한다.
+      autoPromotionEnabled: false
+      # 전환 후 옛 버전을 5분 남겨 두어 바로 되돌릴 수 있게 한다.
+      scaleDownDelaySeconds: 300
+  selector:
+    matchLabels:
+      app: notiflex-api
+  template:
+    metadata:
+      labels:
+        app: notiflex-api
+    spec:
+      containers:
+        - name: api
+          image: notiflex35130.azurecr.io/notiflex/api:sha-d845f7f
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # 꺼지는 Pod가 라우팅 대상에서 빠질 시간을 준 뒤 SIGTERM을 보낸다.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
