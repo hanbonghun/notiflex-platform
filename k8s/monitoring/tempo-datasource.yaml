@@ -15,3 +15,11 @@ data:
         url: http://tempo.monitoring:3200
         access: proxy
         isDefault: false
+        jsonData:
+          # 트레이스에서 같은 번호가 적힌 로그를 찾는다.
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            customQuery: true
+            query: '{namespace="notiflex"} |= "$${__trace.traceId}"'

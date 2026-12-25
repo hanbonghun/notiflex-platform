@@ -15,3 +15,10 @@ data:
         url: http://loki.monitoring:3100
         access: proxy
         isDefault: false
+        jsonData:
+          # 로그의 trace_id를 누르면 Tempo에서 그 트레이스를 연다.
+          derivedFields:
+            - name: trace_id
+              matcherRegex: 'trace_id=(\w+)'
+              url: $${__value.raw}
+              datasourceUid: tempo

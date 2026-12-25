@@ -25,6 +25,9 @@ spec:
           env:
             - name: KAFKA_BROKER
               value: notiflex-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092
+            # 트레이스를 Tempo로 보낸다. http://는 암호화하지 않는다는 뜻이다.
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://tempo.monitoring.svc.cluster.local:4317
           resources:
             requests:
               cpu: 50m
