@@ -39,12 +39,13 @@ jobs:
 
       - name: 매니페스트 태그 변경
         run: |
-          FILE=k8s/smb/rollout.yaml
-          sed -i "s#image: .*/notiflex/api:.*#image: ${IMAGE:?}#" "$FILE"
-          grep -F "image: $IMAGE" "$FILE"
+          # API와 워커는 같은 이미지를 쓰므로 함께 바꾼다.
+          FILES=$(grep -rl "/notiflex/api:" k8s/smb)
+          sed -i "s#image: .*/notiflex/api:.*#image: ${IMAGE:?}#" $FILES
+          grep -F "image: $IMAGE" $FILES
           if git diff --quiet; then echo "이미 같은 태그"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "deploy: notiflex-api ${IMAGE##*:}" "$FILE"
+          git commit -m "deploy: notiflex-api ${IMAGE##*:}" $FILES
           git pull --rebase origin main
           git push origin HEAD:main

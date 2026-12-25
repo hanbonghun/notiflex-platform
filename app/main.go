@@ -41,15 +41,49 @@ func handleID(ids idGenerator, podName string) http.HandlerFunc {
 		id, err := ids.Next(r.Context())
 		if err != nil {
 			log.Printf("ID 생성 실패: %v", err)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusServiceUnavailable)
-			writeJSON(w, map[string]string{"error": "id unavailable"})
+			writeError(w, http.StatusServiceUnavailable, "id unavailable")
 			return
 		}
 		writeJSON(w, struct {
 			ID          string `json:"id"`
 			GeneratedBy string `json:"generated_by"`
 		}{strconv.FormatInt(id, 10), podName})
+	}
+}
+
+func writeError(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	writeJSON(w, map[string]string{"error": msg})
+}
+
+const maxNotificationBytes = 8 << 10
+
+// handleNotify는 알림을 큐에 넣고 바로 접수됨(202)으로 답한다. 처리는 워커가 한다.
+func handleNotify(ids idGenerator, pub publisher) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Message string `json:"message"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxNotificationBytes)).Decode(&body); err != nil || body.Message == "" {
+			writeError(w, http.StatusBadRequest, "message required")
+			return
+		}
+		id, err := ids.Next(r.Context())
+		if err != nil {
+			log.Printf("ID 생성 실패: %v", err)
+			writeError(w, http.StatusServiceUnavailable, "id unavailable")
+			return
+		}
+		n := notification{ID: strconv.FormatInt(id, 10), Message: body.Message}
+		if err := pub.Publish(r.Context(), n); err != nil {
+			log.Printf("알림 접수 실패: id=%s %v", n.ID, err)
+			writeError(w, http.StatusServiceUnavailable, "queue unavailable")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		writeJSON(w, map[string]string{"id": n.ID, "status": "accepted"})
 	}
 }
 
@@ -83,6 +117,17 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
+	broker := os.Getenv("KAFKA_BROKER")
+	// 같은 이미지를 "worker" 인자로 실행하면 웹 서버 대신 큐의 메시지를 처리한다.
+	if len(os.Args) > 1 && os.Args[1] == "worker" {
+		log.Printf("notiflex-worker %s 시작", version)
+		if err := runWorker(ctx, broker); err != nil {
+			log.Fatalf("워커 시작 실패: %v", err)
+		}
+		log.Print("정상 종료")
+		return
+	}
+
 	ids := &valkeyIDs{}
 	go ids.connect(ctx, os.Getenv("VALKEY_ADDR"), os.Getenv("VALKEY_PASSWORD_FILE"))
 
@@ -91,6 +136,14 @@ func main() {
 	mux.HandleFunc("GET /version", handleVersion(podName))
 	mux.HandleFunc("GET /id", handleID(ids, podName))
 	mux.HandleFunc("GET /metrics", handleMetrics)
+	// Kafka를 쓰지 않는 환경에서는 접수 경로를 열지 않는다.
+	if broker != "" {
+		pub, err := newKafkaPublisher(broker)
+		if err != nil {
+			log.Fatalf("Kafka 설정 오류: %v", err)
+		}
+		mux.HandleFunc("POST /notifications", handleNotify(ids, pub))
+	}
 
 	srv := &http.Server{
 		Addr:              ":8080",
