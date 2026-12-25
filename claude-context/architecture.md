@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 7.3(App of Apps) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 7.4(멀티테넌시) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -49,11 +49,26 @@ Service valkey:6379 → Valkey x1 → 디스크 1Gi
 - `/metrics`는 외부에 공개하지 않고 클러스터 안에서 Prometheus만 읽는다.
 - Pod가 내려갈 때 5초 기다린 뒤 SIGTERM을 받고, 처리 중인 요청을 최대 20초까지 마친다.
 
+## 고객 분리
+
+| | `notiflex` | `enterprise` |
+|---|---|---|
+| 외부 공개 | Gateway | 안 함. `port-forward`로 확인 |
+| 이미지 태그 | CI가 변경 | 사람이 직접 변경 |
+| 카나리 | 요청 비율 20 → 50 → 80% | Pod 2개 중 1개를 바꾸고 승인 대기 |
+| 데이터 | 자기 Valkey | 자기 Valkey |
+| Key Vault 비밀번호 | `valkey-password` | `enterprise-valkey-password` |
+| 관리 ID | `id-notiflex-api` | `id-notiflex-enterprise` |
+| 자원 상한 | 없음 | ResourceQuota: CPU 예약 500m, 메모리 예약 512Mi, Pod 10개 |
+
+관리 ID는 각각 자기 비밀번호만 읽을 수 있다. 네트워크 정책 기능이 꺼져 있어 서로 접속을 시도할 수는 있고, 비밀번호로 막는다. 노드는 함께 쓴다.
+
 ## 비밀번호가 전달되는 길
 
 | 쓰는 곳 | 읽는 곳 | 방식 |
 |---------|---------|------|
 | notiflex-api | Key Vault의 `valkey-password` | 파일. ServiceAccount `notiflex-api`가 관리 ID `id-notiflex-api`로 로그인한다. 저장된 키가 없다 |
+| enterprise의 notiflex-api | Key Vault의 `enterprise-valkey-password` | 같은 방식. 관리 ID는 `id-notiflex-enterprise` |
 | Valkey 서버 | 쿠버네티스 Secret `valkey` | Helm 차트가 Secret을 읽는다 |
 
 비밀번호를 교체할 때는 두 곳을 함께 바꾼다. 앱의 연결 설정(`SecretProviderClass`)은 테넌트 ID가 필요해 Git에는 자리만 두고 `k8s/secrets/`의 파일을 직접 적용한다.
@@ -82,7 +97,8 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
 | 대상 | 원본 | 적용 방법 |
 |------|------|-----------|
 | 앱, Service, Gateway, 앱의 알림 규칙 | `k8s/smb/` | ArgoCD (`notiflex-smb`) |
-| Valkey, Prometheus, Grafana, Loki, Fluent Bit | `helm-values/` | Helm을 직접 실행 |
+| enterprise의 앱, Service, 자원 상한 | `k8s/enterprise/` | ArgoCD (`notiflex-enterprise`) |
+| Valkey(고객별 1대), Prometheus, Grafana, Loki, Fluent Bit | `helm-values/` | Helm을 직접 실행 |
 | Grafana 대시보드, Loki 데이터소스 | `k8s/monitoring/` | ArgoCD (`monitoring-config`) |
 | Key Vault 연결 설정 | `k8s/secrets/` | ID를 채워 `kubectl apply` |
 | Valkey의 Secret | Git에 없음 | `kubectl`로 생성 |
@@ -119,6 +135,7 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 | 네임스페이스 | 워크로드 |
 |--------------|----------|
 | `notiflex` | notiflex-api x2 (Rollout), Valkey, Gateway의 Envoy x2 |
+| `enterprise` | notiflex-api x2 (Rollout), Valkey |
 | `argocd` | ArgoCD |
 | `argo-rollouts` | Argo Rollouts 컨트롤러 |
 | `monitoring` | Prometheus, Grafana, Alertmanager, Loki, Fluent Bit, node-exporter, kube-state-metrics |
@@ -127,7 +144,9 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 
 ## 지금 알고 있는 약점
 
-- 노드와 Valkey가 각각 1대다. Valkey가 멈추면 `/id`가 멈춘다.
+- 노드가 1대이고 Valkey는 고객마다 1대다. Valkey가 멈추면 `/id`가 멈춘다.
+- 네트워크 정책 기능이 꺼져 있어 NetworkPolicy를 만들어도 적용되지 않는다. ArgoCD가 설치한 NetworkPolicy도 마찬가지다.
+- Grafana 대시보드와 재시작 알림은 `notiflex`만 본다. `enterprise`는 메트릭만 수집한다.
 - 외부 접속이 HTTP뿐이고 인증이 없다.
 - 알림이 울려도 받을 곳이 없다.
 - Key Vault가 공용 네트워크에서 접속할 수 있는 상태다. 접근은 권한으로만 막는다.

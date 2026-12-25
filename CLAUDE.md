@@ -10,7 +10,8 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - CI: GitHub Actions (OIDC 로그인, 저장된 키 없음)
 - CD: ArgoCD (`argocd` 네임스페이스), Argo Rollouts 카나리 (`argo-rollouts` 네임스페이스)
 - 외부 접근: Gateway API (AKS 애플리케이션 라우팅, istiod는 `aks-istio-system` 네임스페이스). HTTP만 열려 있고 인증은 없다
-- 캐시: Valkey 1대 (`notiflex` 네임스페이스, Helm으로 설치)
+- 고객 분리: `notiflex`와 `enterprise` 네임스페이스. 앱, Valkey, 비밀번호, 관리 ID를 따로 둔다
+- 캐시: Valkey 고객별 1대 (Helm으로 설치)
 - 시크릿: Key Vault, Secrets Store CSI Driver (워크로드 ID로 로그인, 저장된 키 없음)
 - 모니터링: Prometheus, Grafana (`monitoring` 네임스페이스, Helm으로 설치)
 - 로그: Loki, Fluent Bit (`monitoring` 네임스페이스, Helm으로 설치)
@@ -28,7 +29,8 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 | 이미지 경로 | `notiflex35130.azurecr.io/notiflex/api:<TAG>` |
 | Key Vault (`<KV_NAME>`) | `kv-notiflex-35130` |
 | CI용 관리 ID | `id-github-ci` (ACR의 `AcrPush`, 이 저장소의 `main`만 신뢰) |
-| 앱용 관리 ID | `id-notiflex-api` (Key Vault의 `Key Vault Secrets User`, `notiflex`의 ServiceAccount `notiflex-api`만 신뢰) |
+| 앱용 관리 ID | `id-notiflex-api` (비밀번호 `valkey-password`만 읽기, `notiflex`의 ServiceAccount `notiflex-api`만 신뢰) |
+| enterprise 앱용 관리 ID | `id-notiflex-enterprise` (비밀번호 `enterprise-valkey-password`만 읽기, `enterprise`의 ServiceAccount `notiflex-api`만 신뢰) |
 
 구독 ID와 테넌트 ID는 적지 않는다. 필요할 때 `az account show`로 읽는다.
 
@@ -36,6 +38,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 - `app/`: Go 애플리케이션
 - `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 PodMonitor와 알림 규칙 포함)
+- `k8s/enterprise/`: enterprise 고객의 매니페스트 (ArgoCD `notiflex-enterprise`가 적용)
 - `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD `monitoring-config`가 적용)
 - `k8s/secrets/`: Key Vault 연결 설정. 테넌트 ID가 필요해 Git에는 자리만 두고, 파일 위쪽의 명령으로 직접 적용
 - `k8s/argo-rollouts/`: Argo Rollouts의 Gateway API 플러그인과 권한 (ArgoCD `argo-rollouts-config`가 적용)
@@ -54,7 +57,8 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 3. ArgoCD(`notiflex-smb`)가 `main`의 `k8s/smb/`를 주기적으로 확인해 클러스터에 반영한다. prune과 selfHeal이 켜져 있다.
 4. Argo Rollouts가 실제 요청의 20%를 새 버전(`notiflex-api-preview`)으로 보내고 멈춘다. 사람이 확인하고 승인하면 50%, 80%를 30초씩 거쳐 100%가 된다.
 
-- `k8s/smb/`의 리소스는 `kubectl`로 직접 고치지 않고 Git으로 바꾼다. 롤백은 `git revert`로 한다. Rollout 승인과 중단만 예외로 클러스터에 직접 하고, 중단한 뒤에는 Git도 `git revert`로 맞춘다.
+- enterprise의 이미지 태그는 CI가 바꾸지 않는다. `notiflex`에서 확인한 태그를 `k8s/enterprise/rollout.yaml`에 직접 적는다.
+- `k8s/smb/`와 `k8s/enterprise/`의 리소스는 `kubectl`로 직접 고치지 않고 Git으로 바꾼다. 롤백은 `git revert`로 한다. Rollout 승인과 중단만 예외로 클러스터에 직접 하고, 중단한 뒤에는 Git도 `git revert`로 맞춘다.
 - 새 버전을 배포했는데 바뀌지 않으면 Rollout이 승인 대기(`Paused`)인지 먼저 본다. 이때 ArgoCD에는 `Suspended`로 표시된다.
 - 외부에 공개할 경로는 `k8s/smb/gateway.yaml`의 HTTPRoute에 하나씩 추가한다. `/metrics`는 공개하지 않는다.
 - CI가 `main`에 커밋하므로 작업 전에 `git pull`을 먼저 한다.

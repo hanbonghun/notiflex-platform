@@ -27,7 +27,7 @@
 | ch6 | 6.4 아키텍처 정리 | ✅ | 2026-12-25 | `claude-context/architecture.md`에 컴포넌트, 연결, 설정을 클러스터에서 조회해 정리 |
 | ch7 | 7.2 멀티 노드풀 | ⬜ | | vCPU 한도 4개를 모두 써서 `apipool`, `workerpool`, `opspool`을 노드 0대로만 생성(2026-12-25). 워크로드는 아직 분리되지 않았고 모두 `systempool`에서 실행. 임시 Pod로 nodeSelector가 맞지 않을 때의 Pending 확인. 앱의 nodeSelector는 아직 추가하지 않음 |
 | ch7 | 7.3 App of Apps | ✅ | 2026-12-25 | root-app이 `argocd/apps/`의 앱 3개(`notiflex-smb`, `monitoring-config`, `argo-rollouts-config`)를 관리. 등록할 때 파드가 다시 뜨지 않았고 외부 호출 384건 실패 0건. `monitoring-config`를 지우자 약 1초 만에 다시 만들어지고 대시보드는 유지됨. Helm으로 설치한 도구는 아직 옮기지 않음 |
-| ch7 | 7.4 멀티테넌시 | ⬜ | | |
+| ch7 | 7.4 멀티테넌시 | ✅ | 2026-12-25 | `enterprise` 네임스페이스에 앱 2개, Valkey, ResourceQuota를 만들고 비밀번호와 관리 ID를 분리. 번호가 고객별로 따로 증가하고, 상대 Valkey는 `WRONGPASS`, 상대 Key Vault 비밀번호는 `Forbidden`으로 거부됨. 외부에는 공개하지 않음 |
 | ch8 | 8.1 메시징 | ⬜ | | |
 | ch8 | 8.2 트레이싱 | ⬜ | | |
 | ch8 | 8.3 CronJob | ⬜ | | |
@@ -57,6 +57,7 @@
 | 시크릿 관리 (ch6.2) | Key Vault + Secrets Store CSI Driver | External Secrets Operator, Sealed Secrets, 쿠버네티스 Secret (책의 추천을 따름) | AKS 애드온이라 설치와 관리를 Azure가 맡고, 저장된 키 없이 워크로드 ID로 읽을 수 있음. 앱은 값을 쿠버네티스 Secret에 복사하지 않고 파일로 받음 |
 | 배포 전략 (ch6.3) | Argo Rollouts Canary + Gateway API 플러그인 | Blue/Green 유지, 플러그인 없는 Canary(책 구성) | 새 버전의 문제를 일부 요청에서 먼저 발견할 수 있음. 플러그인이 없으면 Gateway가 옛 버전으로만 요청을 보내 비율이 실제 트래픽에 반영되지 않음 |
 | 여러 앱 관리 (ch7.3) | App of Apps | ApplicationSet, 수동 등록 | 모양이 서로 다른 앱이 몇 개뿐이라 템플릿이 필요 없고, 폴더에 파일만 추가하면 앱이 등록됨 |
+| 멀티테넌시 (ch7.4) | 네임스페이스 분리, 고객별 Valkey와 관리 ID | 공유 Valkey(책의 방식), vCluster, 클러스터 분리 | 공유하면 비밀번호가 같아 서로의 데이터를 읽을 수 있고 번호도 섞임. 클러스터를 나누기에는 vCPU 한도와 비용이 부족함 |
 
 ## 현재 버전
 
@@ -85,7 +86,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, Valkey, Secrets Store CSI Driver, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x4(고객별 2개), Valkey x2(고객별 1개), Secrets Store CSI Driver, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts |
 | apipool, workerpool, opspool | Standard_D2as_v5 | 각 0 | 없음 (vCPU 한도 때문에 노드를 늘릴 수 없음) |
 
 ## 트러블슈팅 이력
@@ -116,3 +117,5 @@
 | ch6 | 카나리 20% 단계의 새 Pod가 약 3분 동안 Prometheus에 수집되지 않음 | ServiceMonitor가 옛 버전만 가리키는 Service를 따라가기 때문. Pod를 직접 수집하는 PodMonitor로 바꾸고 버전 구분 라벨을 붙임 |
 | ch7 | `apipool`을 1대로 늘리면 `ErrCode_InsufficientVCPUQuota` | koreacentral의 남은 vCPU가 0인데 2개가 필요함. 무료 계정은 한도 증가를 요청할 수 없어 0대로 둠. 노드를 하나 더 띄우는 방식의 업그레이드도 같은 이유로 실패할 수 있음 |
 | ch7 | 책은 sync-wave의 앞 앱이 Healthy가 되어야 다음 앱이 시작된다고 설명 | ArgoCD는 기본으로 Application의 상태를 확인하지 않는 것으로 알고 있어(직접 시험하지 않음) sync-wave에 의존하지 않음 |
+| ch7 | ResourceQuota만 걸면 자원 요청값이 없는 Valkey 초기화 컨테이너 때문에 Pod가 거부될 수 있음 | LimitRange로 기본 요청값을 채움 |
+| ch7 | `id-notiflex-api`가 Key Vault 전체를 읽을 수 있어 다른 고객의 비밀번호도 읽을 수 있음 | 권한 범위를 비밀번호 하나로 줄임 |
