@@ -4,7 +4,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 ## 기술 스택
 
-- 앱: Go 표준 라이브러리 (외부 프레임워크 없음)
+- 앱: Go 표준 라이브러리와 Valkey 클라이언트 `valkey-go` (외부 프레임워크 없음)
 - 컨테이너: scratch 베이스 이미지, linux/amd64
 - 인프라: AKS Free 티어, 노드 1대
 - CI: GitHub Actions (OIDC 로그인, 저장된 키 없음)
@@ -28,6 +28,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 | 이미지 경로 | `notiflex35130.azurecr.io/notiflex/api:<TAG>` |
 | Key Vault (`<KV_NAME>`) | `kv-notiflex-35130` |
 | CI용 관리 ID | `id-github-ci` (ACR의 `AcrPush`, 이 저장소의 `main`만 신뢰) |
+| 앱용 관리 ID | `id-notiflex-api` (Key Vault의 `Key Vault Secrets User`, `notiflex`의 ServiceAccount `notiflex-api`만 신뢰) |
 
 구독 ID와 테넌트 ID는 적지 않는다. 필요할 때 `az account show`로 읽는다.
 
