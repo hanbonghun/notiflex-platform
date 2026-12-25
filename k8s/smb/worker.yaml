@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false   # 쿠버네티스 API를 호출하지 않는다
       containers:
         - name: worker
-          image: notiflex35130.azurecr.io/notiflex/api:sha-5832b99
+          image: notiflex35130.azurecr.io/notiflex/api:sha-1cf78de
           args: ["worker"]
           env:
             - name: KAFKA_BROKER
