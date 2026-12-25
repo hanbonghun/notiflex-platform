@@ -1,0 +1,19 @@
+# 카나리용 Gateway API 플러그인과 권한. ConfigMap이 바뀌면 argo-rollouts Deployment를 직접 재시작한다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-rollouts-config
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hanbonghun/notiflex-platform.git
+    targetRevision: main
+    path: k8s/argo-rollouts
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argo-rollouts
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
