@@ -39,7 +39,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 ## 디렉터리
 
 - `app/`: Go 애플리케이션
-- `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 PodMonitor와 알림 규칙 포함)
+- `k8s/smb/`: 쿠버네티스 매니페스트 (API, 워커, 헬스체크 CronJob, 앱의 PodMonitor와 알림 규칙 포함)
 - `k8s/kafka/`: Kafka와 토픽 (ArgoCD `kafka`가 적용)
 - `k8s/enterprise/`: enterprise 고객의 매니페스트 (ArgoCD `notiflex-enterprise`가 적용)
 - `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD `monitoring-config`가 적용)

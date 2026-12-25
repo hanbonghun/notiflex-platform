@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 8.3(CronJob) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 8장 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -50,7 +50,7 @@ Service valkey:6379 → Valkey x1 → 디스크 1Gi
 - 워커는 처리한 뒤 읽은 위치를 저장한다. 같은 알림을 두 번 처리할 수는 있고, 중복은 아직 거르지 않는다.
 - 트레이스: 요청마다 Valkey와 Kafka 구간을 기록하고, Kafka 메시지 헤더에 번호를 실어 워커까지 잇는다. 로그의 `trace_id`로 서로 찾아갈 수 있다. `/health`와 `/metrics`는 기록하지 않는다. Tempo가 멈춰도 요청 처리는 그대로다. `OTEL_EXPORTER_OTLP_ENDPOINT`가 없는 enterprise는 기록하지 않는다.
 - `/metrics`는 외부에 공개하지 않고 클러스터 안에서 Prometheus만 읽는다.
-- Pod가 내려갈 때 5초 기다린 뒤 SIGTERM을 받고, 처리 중인 요청을 최대 20초까지 마친다.
+- Pod가 내려갈 때 5초 기다린 뒤 SIGTERM을 받고, 처리 중인 요청을 최대 20초까지 마친다. 그 뒤 남은 트레이스를 최대 3초 동안 보낸다.
 
 ## 고객 분리
 
@@ -129,10 +129,10 @@ API, 워커의 트레이스 → Tempo ──────────────
 | Loki | 로그 저장 | 7일, 디스크 8Gi |
 | Fluent Bit | 노드의 Pod 로그를 읽어 Loki로 전송 | |
 | Tempo | 트레이스 저장. API와 워커가 OTLP(4317)로 보낸다. 검색에는 최대 약 30초 늦게 나타난다 | 24시간, 디스크 5Gi |
-| Grafana | 메트릭과 로그 조회. port-forward로 접속 | |
+| Grafana | 메트릭, 로그, 트레이스 조회. port-forward로 접속 | |
 | Alertmanager | 알림 전달. Slack 등 받을 곳은 연결하지 않음 | |
 
-- 알림은 `PodRestartTooMany` 하나다. `notiflex` 네임스페이스에서 5분 안에 약 3번 이상 재시작하면 울린다.
+- 직접 만든 알림은 `PodRestartTooMany` 하나다. 차트의 기본 규칙도 함께 동작하고, CronJob 실패는 그중 `KubeJobFailed`가 잡는다. `PodRestartTooMany`는 `notiflex` 네임스페이스에서 5분 안에 약 3번 이상 재시작하면 울린다.
 - 메트릭의 `rollouts_pod_template_hash` 라벨로 새 버전과 옛 버전을 구분한다.
 - PodMonitor, ServiceMonitor, PrometheusRule은 `release: kube-prometheus` 라벨이 있어야 읽힌다.
 
@@ -152,6 +152,7 @@ API, 워커의 트레이스 → Tempo ──────────────
 ## 지금 알고 있는 약점
 
 - Kafka가 1대라 복제본이 없고, 인증과 암호화도 없다. 클러스터 안의 Pod는 누구나 접속할 수 있다.
+- 워커가 멈추거나 알림이 밀려도(LAG) 알려주지 않는다. API는 계속 202로 답하므로 응답만으로는 알 수 없다.
 - 노드가 1대이고 Valkey는 고객마다 1대다. Valkey가 멈추면 `/id`가 멈춘다.
 - 네트워크 정책 기능이 꺼져 있어 NetworkPolicy를 만들어도 적용되지 않는다. ArgoCD가 설치한 NetworkPolicy도 마찬가지다.
 - Grafana 대시보드와 재시작 알림은 `notiflex`만 본다. `enterprise`는 메트릭만 수집한다.

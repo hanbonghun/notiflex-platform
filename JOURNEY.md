@@ -56,6 +56,7 @@
 | 캐시 (ch6.1) | Valkey (공식 Helm 차트) | Redis, Bitnami 차트 | 라이선스가 BSD이고 Redis 명령을 그대로 쓸 수 있음. Bitnami 차트는 이미지 태그가 `latest`라 버전을 고정한 공식 차트를 사용 |
 | 시크릿 관리 (ch6.2) | Key Vault + Secrets Store CSI Driver | External Secrets Operator, Sealed Secrets, 쿠버네티스 Secret (책의 추천을 따름) | AKS 애드온이라 설치와 관리를 Azure가 맡고, 저장된 키 없이 워크로드 ID로 읽을 수 있음. 앱은 값을 쿠버네티스 Secret에 복사하지 않고 파일로 받음 |
 | 배포 전략 (ch6.3) | Argo Rollouts Canary + Gateway API 플러그인 | Blue/Green 유지, 플러그인 없는 Canary(책 구성) | 새 버전의 문제를 일부 요청에서 먼저 발견할 수 있음. 플러그인이 없으면 Gateway가 옛 버전으로만 요청을 보내 비율이 실제 트래픽에 반영되지 않음 |
+| 노드 분리 (ch7.2) | 분리하지 않음 (역할별 노드풀은 0대로만 생성) | 역할별 노드풀에 노드 배치(책 구성) | vCPU 한도 4개를 이미 모두 써서 노드를 늘릴 수 없음. 실제 CPU 사용량이 낮아 노드 1대로도 동작함 |
 | 여러 앱 관리 (ch7.3) | App of Apps | ApplicationSet, 수동 등록 | 모양이 서로 다른 앱이 몇 개뿐이라 템플릿이 필요 없고, 폴더에 파일만 추가하면 앱이 등록됨 |
 | 멀티테넌시 (ch7.4) | 네임스페이스 분리, 고객별 Valkey와 관리 ID | 공유 Valkey(책의 방식), vCluster, 클러스터 분리 | 공유하면 비밀번호가 같아 서로의 데이터를 읽을 수 있고 번호도 섞임. 클러스터를 나누기에는 vCPU 한도와 비용이 부족함 |
 | 메시징 (ch8.1) | Kafka (Strimzi, KRaft 1대) | RabbitMQ, NATS, Valkey Streams | 실무에서 많이 쓰여 배울 가치가 크고, Kafka와 토픽을 YAML로 적어 ArgoCD로 관리할 수 있음. 메시지가 디스크에 남아 워커가 멈춰도 이어서 처리함 |
