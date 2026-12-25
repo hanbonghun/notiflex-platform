@@ -23,7 +23,7 @@
 | ch5 | 5.3 무중단 배포 | ✅ | 2026-12-25 | Argo Rollouts로 Blue/Green 전환. 자동 승격 대신 사람이 승인하고, 옛 버전은 전환 후 5분 유지. 앱에 SIGTERM 종료 처리와 preStop 5초 추가. 단계마다 외부에서 초당 약 10회 호출해 실패 0건 확인 (총 2263건). 되돌리기는 시험하지 않음. 두 버전이 함께 떠 있을 때 노드 CPU requests 2627m (68%) |
 | ch6 | 6.1 캐시 | ✅ | 2026-12-25 | Valkey를 Helm으로 1대 설치하고 1Gi 디스크에 1초마다 기록. `/id` 번호를 `INCR`로 생성해 Pod 2개에 동시 100회 호출해도 중복 없음. 전환 중 외부 호출 338건 실패 0건. Valkey를 재시작하면 `/id`만 약 11초 503이고 번호는 이어짐. 강제 종료는 시험하지 않음. 비밀번호는 쿠버네티스 Secret에 두었고 6.2에서 Key Vault로 옮길 예정. 두 버전이 함께 떠 있을 때 노드 CPU requests 2677m (69%) |
 | ch6 | 6.2 시크릿 관리 | ✅ | 2026-12-25 | Valkey 비밀번호를 Key Vault로 옮기고 앱은 워크로드 ID로 읽음(저장된 키 없음). 앱 ID의 권한은 이 Key Vault의 `Key Vault Secrets User` 하나. 전환 중 외부 호출 339건 실패 0건, `/id` 번호 이어짐. 비밀번호를 바꿔도 앱 재시작 없이 다시 연결되는 것은 로컬에서만 확인. Valkey 서버는 쿠버네티스 Secret을 계속 읽으므로 교체할 때 두 곳을 함께 바꿔야 함. 애드온의 CPU requests 49m |
-| ch6 | 6.3 Canary 전환 | ⬜ | | |
+| ch6 | 6.3 Canary 전환 | ✅ | 2026-12-25 | 20%에서 사람이 승인하고 50%, 80%를 30초씩 거쳐 100%. Gateway API 플러그인이 HTTPRoute의 비율을 조절. 임시 네임스페이스에서 전환과 중단을 먼저 시험한 뒤 Rollout을 지우지 않고 전략만 변경. 20% 단계에서 외부 호출 435건 중 83건(19%)이 새 버전으로 감. 전략 변경 436건, 100%까지 진행 821건 모두 실패 0건. 실제 서비스에서 중단은 시험하지 않음. 카나리 중 새 버전의 메트릭은 아직 수집되지 않음 |
 | ch7 | 7.2 멀티 노드풀 | ⬜ | | |
 | ch7 | 7.3 App of Apps | ⬜ | | |
 | ch7 | 7.4 멀티테넌시 | ⬜ | | |
@@ -54,6 +54,7 @@
 | 저장소 공개 여부 (ch3.4) | 공개 | 비공개 유지 | 비공개 저장소의 Actions 무료 사용량이 소진됨. 저장된 키가 없고 나중에 비공개로 되돌릴 수 있음 |
 | 캐시 (ch6.1) | Valkey (공식 Helm 차트) | Redis, Bitnami 차트 | 라이선스가 BSD이고 Redis 명령을 그대로 쓸 수 있음. Bitnami 차트는 이미지 태그가 `latest`라 버전을 고정한 공식 차트를 사용 |
 | 시크릿 관리 (ch6.2) | Key Vault + Secrets Store CSI Driver | External Secrets Operator, Sealed Secrets, 쿠버네티스 Secret (책의 추천을 따름) | AKS 애드온이라 설치와 관리를 Azure가 맡고, 저장된 키 없이 워크로드 ID로 읽을 수 있음. 앱은 값을 쿠버네티스 Secret에 복사하지 않고 파일로 받음 |
+| 배포 전략 (ch6.3) | Argo Rollouts Canary + Gateway API 플러그인 | Blue/Green 유지, 플러그인 없는 Canary(책 구성) | 새 버전의 문제를 일부 요청에서 먼저 발견할 수 있음. 플러그인이 없으면 Gateway가 옛 버전으로만 요청을 보내 비율이 실제 트래픽에 반영되지 않음 |
 
 ## 현재 버전
 
@@ -61,7 +62,7 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.26 | 2026-12-25 valkey-go가 요구해 1.25에서 올림 |
-| Notiflex 이미지 | sha-9dc8b0f | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경 |
+| Notiflex 이미지 | sha-5bb0970 | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경, 같은 코드로 카나리 배포 확인 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | kube-prometheus-stack (Helm) | 96.9.4 | 2026-12-24 설치 |
 | Prometheus | v3.17.0 | 2026-12-24 설치 |
@@ -72,6 +73,7 @@
 | Gateway API CRD | v1.5.1 | 2026-12-25 AKS가 설치 |
 | Istio (istiod, Envoy) | 1.31.4 | 2026-12-25 AKS가 설치 |
 | Argo Rollouts | v1.11.0 | 2026-12-25 설치 |
+| Rollouts Gateway API 플러그인 | v0.18.0 | 2026-12-25 설치, 해시 고정 |
 | Valkey | 9.2.2 (차트 valkey-io/valkey 1.1.1) | 2026-12-25 설치 |
 | Secrets Store CSI Driver | v1.5.7 (Azure provider v1.8.2) | 2026-12-25 AKS 애드온으로 설치 |
 | Kafka | | |
@@ -105,3 +107,6 @@
 | ch6 | Key Vault 역할을 부여한 직후 `az keyvault secret set`이 `Forbidden` | 역할이 전파되기 전이었음. 약 1분 뒤 다시 실행해 성공 |
 | ch6 | SecretProviderClass에 테넌트 ID가 필요한데 저장소가 공개 상태 | Git에는 자리만 비워 두고(`k8s/secrets/`) 값을 채워 직접 적용. 클러스터를 새로 만들면 다시 적용해야 함 |
 | ch6 | CI가 끝나 태그가 커밋됐는데 `gh run list`에 실행이 나타나지 않음 | GitHub 목록이 늦게 갱신된 것으로 추정. 봇의 `deploy:` 커밋으로 완료를 확인 |
+| ch6 | 책의 Canary 설정에는 `trafficRouting`이 없어 외부 요청이 새 버전으로 가지 않음 | Argo Rollouts가 `notiflex-api`를 옛 버전에만 연결하기 때문(소스 확인). Gateway API 플러그인을 추가해 HTTPRoute의 비율을 조절 |
+| ch6 | 책은 Rollout을 삭제하고 다시 만들어 그 사이 Pod가 모두 사라짐 | 삭제하지 않고 전략만 변경. 새 Pod 없이 바뀌고 호출 실패 0건 |
+| ch6 | ArgoCD의 selfHeal이 배포 중 바뀐 비율을 Git 값으로 되돌릴 수 있음 | `ignoreDifferences`로 비율만 비교에서 제외. `RespectIgnoreDifferences`는 추가한 경로까지 무시될 수 있어 쓰지 않음 |

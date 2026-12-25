@@ -8,8 +8,10 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - 컨테이너: scratch 베이스 이미지, linux/amd64
 - 인프라: AKS Free 티어, 노드 1대
 - CI: GitHub Actions (OIDC 로그인, 저장된 키 없음)
-- CD: ArgoCD (`argocd` 네임스페이스), Argo Rollouts Blue/Green (`argo-rollouts` 네임스페이스)
+- CD: ArgoCD (`argocd` 네임스페이스), Argo Rollouts 카나리 (`argo-rollouts` 네임스페이스)
 - 외부 접근: Gateway API (AKS 애플리케이션 라우팅, istiod는 `aks-istio-system` 네임스페이스). HTTP만 열려 있고 인증은 없다
+- 캐시: Valkey 1대 (`notiflex` 네임스페이스, Helm으로 설치)
+- 시크릿: Key Vault, Secrets Store CSI Driver (워크로드 ID로 로그인, 저장된 키 없음)
 - 모니터링: Prometheus, Grafana (`monitoring` 네임스페이스, Helm으로 설치)
 - 로그: Loki, Fluent Bit (`monitoring` 네임스페이스, Helm으로 설치)
 - 알림: PrometheusRule, Alertmanager (받을 곳은 아직 연결하지 않음)
@@ -35,6 +37,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 ServiceMonitor와 알림 규칙 포함)
 - `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD가 관리하지 않아 `kubectl apply`로 적용)
 - `k8s/secrets/`: Key Vault 연결 설정. 테넌트 ID가 필요해 Git에는 자리만 두고, 파일 위쪽의 명령으로 직접 적용
+- `k8s/argo-rollouts/`: Argo Rollouts의 Gateway API 플러그인과 권한 (`kubectl apply`로 적용)
 - `helm-values/`: Helm 차트 설정값
 - `.github/workflows/`: CI 파이프라인
 - `argocd/`: ArgoCD Application
@@ -48,9 +51,9 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 1. `app/` 변경을 `main`에 푸시하면 CI가 이미지를 빌드해 `sha-<커밋 앞 7자리>` 태그로 ACR에 올린다.
 2. CI가 `k8s/smb/rollout.yaml`의 태그를 바꿔 `main`에 커밋한다.
 3. ArgoCD(`notiflex-smb`)가 `main`의 `k8s/smb/`를 주기적으로 확인해 클러스터에 반영한다. prune과 selfHeal이 켜져 있다.
-4. Argo Rollouts가 새 버전을 `notiflex-api-preview`에 띄우고 멈춘다. 사람이 확인하고 승인하면 `notiflex-api`가 새 버전으로 바뀐다. 옛 버전은 5분 뒤 내려간다.
+4. Argo Rollouts가 실제 요청의 20%를 새 버전(`notiflex-api-preview`)으로 보내고 멈춘다. 사람이 확인하고 승인하면 50%, 80%를 30초씩 거쳐 100%가 된다.
 
-- `k8s/smb/`의 리소스는 `kubectl`로 직접 고치지 않고 Git으로 바꾼다. 롤백은 `git revert`로 한다. Rollout 승인만 예외로 클러스터에 직접 한다.
+- `k8s/smb/`의 리소스는 `kubectl`로 직접 고치지 않고 Git으로 바꾼다. 롤백은 `git revert`로 한다. Rollout 승인과 중단만 예외로 클러스터에 직접 하고, 중단한 뒤에는 Git도 `git revert`로 맞춘다.
 - 새 버전을 배포했는데 바뀌지 않으면 Rollout이 승인 대기(`Paused`)인지 먼저 본다. 이때 ArgoCD에는 `Suspended`로 표시된다.
 - 외부에 공개할 경로는 `k8s/smb/gateway.yaml`의 HTTPRoute에 하나씩 추가한다. `/metrics`는 공개하지 않는다.
 - CI가 `main`에 커밋하므로 작업 전에 `git pull`을 먼저 한다.

@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 6.2(시크릿 관리) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 6.3(카나리) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -34,6 +34,7 @@ Azure 로드밸런서
   ▼
 Envoy x2 ............ Gateway notiflex-gateway (설정은 istiod가 전달)
   │                   HTTPRoute notiflex-route: /health, /version, /id만 통과
+  │                   평소 notiflex-api 100, 배포 중에는 notiflex-api-preview와 나눔
   ▼
 notiflex-api Pod x2 .. Service notiflex-api가 고른 현재 버전 (Rollout이 관리)
   │        │
@@ -65,13 +66,15 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
                               ↓
           ArgoCD(notiflex-smb)가 k8s/smb/를 클러스터에 반영 (prune, selfHeal)
                               ↓
-          Argo Rollouts가 새 버전을 notiflex-api-preview에 띄우고 멈춤
+          Argo Rollouts가 실제 요청의 20%를 새 버전으로 보내고 멈춤
                               ↓
-          사람이 승인하면 notiflex-api가 새 버전으로 전환, 옛 버전은 5분 뒤 내려감
+          사람이 승인하면 50%(30초) → 80%(30초) → 100%
 ```
 
-- 배포 방식은 Blue/Green이고 자동 승격은 꺼져 있다.
-- 미리보기와 실제 서비스는 같은 Valkey를 쓴다. 미리보기에서 `/id`를 호출하면 실제 번호가 올라간다.
+- 배포 방식은 카나리다. Service `notiflex-api`는 옛 버전, `notiflex-api-preview`는 새 버전을 가리키고, Argo Rollouts의 Gateway API 플러그인이 HTTPRoute의 비율을 바꾼다.
+- 중단하면 모든 요청이 바로 옛 버전으로 돌아간다. Git에는 새 버전이 남으므로 `git revert`로 맞춘다.
+- ArgoCD는 HTTPRoute의 비율 차이를 무시한다. 무시하지 않으면 배포 중에 Git 값으로 되돌린다.
+- 새 버전과 옛 버전은 같은 Valkey를 쓴다.
 - GitHub Actions는 OIDC로 로그인하고 ACR에 올리는 권한만 있다.
 
 ### 무엇이 어디서 적용되는가
@@ -83,6 +86,8 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
 | Grafana 대시보드, Loki 데이터소스 | `k8s/monitoring/` | `kubectl apply` |
 | Key Vault 연결 설정 | `k8s/secrets/` | ID를 채워 `kubectl apply` |
 | Valkey의 Secret | Git에 없음 | `kubectl`로 생성 |
+| Argo Rollouts 플러그인과 권한 | `k8s/argo-rollouts/` | `kubectl apply` 후 컨트롤러 재시작 |
+| ArgoCD Application | `argocd/` | `kubectl apply` |
 | ArgoCD, Argo Rollouts | 공식 설치 파일 (버전은 `JOURNEY.md`) | `kubectl apply` |
 | istiod, Envoy, CSI 드라이버 | AKS 기능 | Azure가 관리 |
 
@@ -124,4 +129,5 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 - 외부 접속이 HTTP뿐이고 인증이 없다.
 - 알림이 울려도 받을 곳이 없다.
 - Key Vault가 공용 네트워크에서 접속할 수 있는 상태다. 접근은 권한으로만 막는다.
-- Blue/Green의 되돌리기와 Valkey 강제 종료는 시험하지 않았다.
+- 카나리 중에는 새 버전의 메트릭이 수집되지 않는다. ServiceMonitor가 `notiflex-api` Service만 본다.
+- 카나리 중단은 임시 네임스페이스에서만 시험했고, Valkey 강제 종료는 시험하지 않았다.
