@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
+	"os"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -27,12 +30,29 @@ type valkeyIDs struct {
 	client atomic.Pointer[valkey.Client]
 }
 
+// readPassword는 파일에서 비밀번호를 읽는다. 파일 끝의 줄바꿈은 비밀번호에 포함하지 않는다.
+func readPassword(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	password := strings.TrimRight(string(b), "\r\n")
+	if password == "" {
+		return "", fmt.Errorf("비밀번호 파일이 비어 있음: %s", path)
+	}
+	return password, nil
+}
+
 // connect는 연결될 때까지 재시도한다. Valkey가 없어도 앱의 다른 경로는 응답하도록 백그라운드에서 실행한다.
-func (v *valkeyIDs) connect(ctx context.Context, addr, password string) {
+func (v *valkeyIDs) connect(ctx context.Context, addr, passwordFile string) {
 	for {
 		c, err := valkey.NewClient(valkey.ClientOption{
-			InitAddress:       []string{addr},
-			Password:          password,
+			InitAddress: []string{addr},
+			// 새로 연결할 때마다 읽으므로 비밀번호가 교체되면 다음 연결부터 새 값을 쓴다.
+			AuthCredentialsFn: func(valkey.AuthCredentialsContext) (valkey.AuthCredentials, error) {
+				password, err := readPassword(passwordFile)
+				return valkey.AuthCredentials{Password: password}, err
+			},
 			ForceSingleClient: true,
 			DisableCache:      true,
 		})

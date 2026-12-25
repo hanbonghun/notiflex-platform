@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -40,6 +42,22 @@ func TestHandleIDUnavailable(t *testing.T) {
 		}
 		if strings.Contains(w.Body.String(), "secret-host") {
 			t.Errorf("내부 오류가 응답에 노출됨: %s", w.Body.String())
+		}
+	}
+}
+
+func TestReadPassword(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "password")
+	if _, err := readPassword(path); err == nil {
+		t.Error("파일이 없는데 오류가 없음")
+	}
+	for content, want := range map[string]string{"pw": "pw", "pw\n": "pw", "\n": ""} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := readPassword(path)
+		if got != want || (err != nil) != (want == "") {
+			t.Errorf("%q: 결과 = %q, %v", content, got, err)
 		}
 	}
 }

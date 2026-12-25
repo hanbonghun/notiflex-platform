@@ -23,6 +23,7 @@ spec:
       labels:
         app: notiflex-api
     spec:
+      serviceAccountName: notiflex-api
       containers:
         - name: api
           image: notiflex35130.azurecr.io/notiflex/api:sha-41429be
@@ -32,11 +33,12 @@ spec:
           env:
             - name: VALKEY_ADDR
               value: valkey.notiflex.svc.cluster.local:6379
-            - name: VALKEY_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: valkey
-                  key: valkey-password
+            - name: VALKEY_PASSWORD_FILE
+              value: /mnt/secrets/valkey-password
+          volumeMounts:
+            - name: secrets
+              mountPath: /mnt/secrets
+              readOnly: true
           readinessProbe:
             httpGet:
               path: /health
@@ -59,3 +61,11 @@ spec:
               memory: 32Mi
             limits:
               memory: 64Mi
+      volumes:
+        # Key Vault의 비밀번호를 파일로 연결한다. 설정은 k8s/secrets/에 있다.
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: notiflex-secrets

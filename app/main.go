@@ -84,7 +84,7 @@ func main() {
 	defer stop()
 
 	ids := &valkeyIDs{}
-	go ids.connect(ctx, os.Getenv("VALKEY_ADDR"), os.Getenv("VALKEY_PASSWORD"))
+	go ids.connect(ctx, os.Getenv("VALKEY_ADDR"), os.Getenv("VALKEY_PASSWORD_FILE"))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
