@@ -16,7 +16,7 @@
 |------|----|
 | 클러스터 | `notiflex-cluster` (AKS Free 티어, Kubernetes 1.36.6) |
 | 리전 | `koreacentral` |
-| 노드풀 | `systempool`, `Standard_D4as_v5` 1대 (4 vCPU, 16GiB). 시스템 Pod와 앱이 함께 쓴다 |
+| 노드풀 | `systempool`, `Standard_D4as_v5` 1대 (4 vCPU, 16GiB). 시스템 Pod와 앱이 함께 쓴다. `apipool`, `workerpool`, `opspool`은 노드 0대라 여기에 Pod를 배치하면 Pending이 된다 |
 | 켜 둔 AKS 기능 | OIDC issuer, 애플리케이션 라우팅의 Gateway API, Key Vault 시크릿 애드온 |
 | 이미지 저장소 | ACR `notiflex35130` |
 | 비밀 저장소 | Key Vault `kv-notiflex-35130` |

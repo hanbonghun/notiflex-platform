@@ -25,7 +25,7 @@
 | ch6 | 6.2 시크릿 관리 | ✅ | 2026-12-25 | Valkey 비밀번호를 Key Vault로 옮기고 앱은 워크로드 ID로 읽음(저장된 키 없음). 앱 ID의 권한은 이 Key Vault의 `Key Vault Secrets User` 하나. 전환 중 외부 호출 339건 실패 0건, `/id` 번호 이어짐. 비밀번호를 바꿔도 앱 재시작 없이 다시 연결되는 것은 로컬에서만 확인. Valkey 서버는 쿠버네티스 Secret을 계속 읽으므로 교체할 때 두 곳을 함께 바꿔야 함. 애드온의 CPU requests 49m |
 | ch6 | 6.3 Canary 전환 | ✅ | 2026-12-25 | 20%에서 사람이 승인하고 50%, 80%를 30초씩 거쳐 100%. Gateway API 플러그인이 HTTPRoute의 비율을 조절. 임시 네임스페이스에서 전환과 중단을 먼저 시험한 뒤 Rollout을 지우지 않고 전략만 변경. 20% 단계에서 외부 호출 435건 중 83건(19%)이 새 버전으로 감. 전략 변경 436건, 100%까지 진행 821건 모두 실패 0건. 실제 서비스에서 중단은 시험하지 않음. 카나리 중 새 버전의 메트릭이 빠지던 문제는 PodMonitor로 바꿔 해결(다음 카나리에서 확인 필요) |
 | ch6 | 6.4 아키텍처 정리 | ✅ | 2026-12-25 | `claude-context/architecture.md`에 컴포넌트, 연결, 설정을 클러스터에서 조회해 정리 |
-| ch7 | 7.2 멀티 노드풀 | ⬜ | | |
+| ch7 | 7.2 멀티 노드풀 | ⬜ | | vCPU 한도 4개를 모두 써서 `apipool`, `workerpool`, `opspool`을 노드 0대로만 생성(2026-12-25). 워크로드는 아직 분리되지 않았고 모두 `systempool`에서 실행. 임시 Pod로 nodeSelector가 맞지 않을 때의 Pending 확인. 앱의 nodeSelector는 아직 추가하지 않음 |
 | ch7 | 7.3 App of Apps | ⬜ | | |
 | ch7 | 7.4 멀티테넌시 | ⬜ | | |
 | ch8 | 8.1 메시징 | ⬜ | | |
@@ -85,6 +85,7 @@
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
 | systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, Valkey, Secrets Store CSI Driver, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts |
+| apipool, workerpool, opspool | Standard_D2as_v5 | 각 0 | 없음 (vCPU 한도 때문에 노드를 늘릴 수 없음) |
 
 ## 트러블슈팅 이력
 
@@ -112,3 +113,4 @@
 | ch6 | 책은 Rollout을 삭제하고 다시 만들어 그 사이 Pod가 모두 사라짐 | 삭제하지 않고 전략만 변경. 새 Pod 없이 바뀌고 호출 실패 0건 |
 | ch6 | ArgoCD의 selfHeal이 배포 중 바뀐 비율을 Git 값으로 되돌릴 수 있음 | `ignoreDifferences`로 비율만 비교에서 제외. `RespectIgnoreDifferences`는 추가한 경로까지 무시될 수 있어 쓰지 않음 |
 | ch6 | 카나리 20% 단계의 새 Pod가 약 3분 동안 Prometheus에 수집되지 않음 | ServiceMonitor가 옛 버전만 가리키는 Service를 따라가기 때문. Pod를 직접 수집하는 PodMonitor로 바꾸고 버전 구분 라벨을 붙임 |
+| ch7 | `apipool`을 1대로 늘리면 `ErrCode_InsufficientVCPUQuota` | koreacentral의 남은 vCPU가 0인데 2개가 필요함. 무료 계정은 한도 증가를 요청할 수 없어 0대로 둠. 노드를 하나 더 띄우는 방식의 업그레이드도 같은 이유로 실패할 수 있음 |
