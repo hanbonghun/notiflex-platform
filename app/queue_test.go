@@ -59,7 +59,7 @@ func TestProcess(t *testing.T) {
 		`{"test":1}`:                false,
 		`안녕`:                        false,
 	} {
-		if err := process([]byte(value)); (err == nil) != ok {
+		if err := process(context.Background(), []byte(value)); (err == nil) != ok {
 			t.Errorf("%s: 오류 = %v", value, err)
 		}
 	}

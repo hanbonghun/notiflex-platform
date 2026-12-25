@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -46,7 +47,9 @@ func newKafkaPublisher(broker string) (*kafkaPublisher, error) {
 
 // Publish는 Kafka가 저장했다고 답할 때까지 기다린다.
 // 시간 초과로 실패해도 메시지가 저장됐을 수 있으므로, 호출한 쪽이 다시 보내면 두 번 처리될 수 있다.
-func (k *kafkaPublisher) Publish(ctx context.Context, n notification) error {
+func (k *kafkaPublisher) Publish(ctx context.Context, n notification) (err error) {
+	ctx, span := tracer.Start(ctx, "kafka send "+notificationTopic, trace.WithSpanKind(trace.SpanKindProducer))
+	defer func() { endSpan(span, err) }()
 	b, err := json.Marshal(n)
 	if err != nil {
 		return err
@@ -54,7 +57,9 @@ func (k *kafkaPublisher) Publish(ctx context.Context, n notification) error {
 	ctx, cancel := context.WithTimeout(ctx, kafkaTimeout)
 	defer cancel()
 	done := make(chan error, 1)
-	k.client.Produce(ctx, &kgo.Record{Key: []byte(n.ID), Value: b}, func(_ *kgo.Record, err error) { done <- err })
+	r := &kgo.Record{Key: []byte(n.ID), Value: b}
+	injectTrace(ctx, r)
+	k.client.Produce(ctx, r, func(_ *kgo.Record, err error) { done <- err })
 	select {
 	case err := <-done:
 		return err
@@ -64,7 +69,7 @@ func (k *kafkaPublisher) Publish(ctx context.Context, n notification) error {
 }
 
 // process는 메시지 하나를 처리한다. 실제 발송 대신 로그를 남긴다. 알림 내용은 민감할 수 있어 길이만 적는다.
-func process(value []byte) error {
+func process(ctx context.Context, value []byte) error {
 	var n notification
 	if err := json.Unmarshal(value, &n); err != nil {
 		return err
@@ -72,8 +77,19 @@ func process(value []byte) error {
 	if n.ID == "" || n.Message == "" {
 		return fmt.Errorf("id 또는 message가 없음")
 	}
-	log.Printf("알림 처리: id=%s length=%d", n.ID, len(n.Message))
+	log.Printf("알림 처리: id=%s length=%d%s", n.ID, len(n.Message), traceSuffix(ctx))
 	return nil
+}
+
+// handleRecord는 메시지를 넣은 요청의 트레이스에 이어서 처리 구간을 기록한다.
+func handleRecord(ctx context.Context, r *kgo.Record) {
+	ctx, span := tracer.Start(extractTrace(ctx, r), "kafka process "+notificationTopic, trace.WithSpanKind(trace.SpanKindConsumer))
+	err := process(ctx, r.Value)
+	// 형식이 틀린 메시지는 다시 읽어도 실패하므로 기록만 남기고 넘어간다.
+	if err != nil {
+		log.Printf("알림 건너뜀: partition=%d offset=%d %v%s", r.Partition, r.Offset, err, traceSuffix(ctx))
+	}
+	endSpan(span, err)
 }
 
 // runWorker는 ctx가 끝날 때까지 메시지를 꺼내 처리한다.
@@ -111,10 +127,7 @@ func runWorker(ctx context.Context, broker string) error {
 			continue
 		}
 		fetches.EachRecord(func(r *kgo.Record) {
-			// 형식이 틀린 메시지는 다시 읽어도 실패하므로 기록만 남기고 넘어간다.
-			if err := process(r.Value); err != nil {
-				log.Printf("알림 건너뜀: partition=%d offset=%d %v", r.Partition, r.Offset, err)
-			}
+			handleRecord(ctx, r)
 			// 종료 신호가 와도 방금 처리한 위치는 저장한다.
 			commitCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), kafkaTimeout)
 			defer cancel()

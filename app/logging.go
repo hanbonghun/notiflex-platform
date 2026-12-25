@@ -17,6 +17,6 @@ func logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, code: http.StatusOK}
 		next.ServeHTTP(rec, r)
-		log.Printf("method=%s path=%q status=%d duration=%s", r.Method, r.URL.Path, rec.code, time.Since(start))
+		log.Printf("method=%s path=%q status=%d duration=%s%s", r.Method, r.URL.Path, rec.code, time.Since(start), traceSuffix(r.Context()))
 	})
 }

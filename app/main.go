@@ -117,9 +117,20 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
+	worker := len(os.Args) > 1 && os.Args[1] == "worker"
+	service := "notiflex-api"
+	if worker {
+		service = "notiflex-worker"
+	}
+	stopTracing, err := startTracing(ctx, service, podName)
+	if err != nil {
+		log.Fatalf("트레이싱 설정 오류: %v", err)
+	}
+	defer stopTracing()
+
 	broker := os.Getenv("KAFKA_BROKER")
 	// 같은 이미지를 "worker" 인자로 실행하면 웹 서버 대신 큐의 메시지를 처리한다.
-	if len(os.Args) > 1 && os.Args[1] == "worker" {
+	if worker {
 		log.Printf("notiflex-worker %s 시작", version)
 		if err := runWorker(ctx, broker); err != nil {
 			log.Fatalf("워커 시작 실패: %v", err)
@@ -147,7 +158,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":8080",
-		Handler:           logRequests(countRequests(mux)),
+		Handler:           traceRequests(logRequests(countRequests(mux))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	ln, err := net.Listen("tcp", srv.Addr)

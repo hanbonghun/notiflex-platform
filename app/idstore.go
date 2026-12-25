@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/valkey-io/valkey-go"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -71,7 +72,9 @@ func (v *valkeyIDs) connect(ctx context.Context, addr, passwordFile string) {
 }
 
 // Next는 카운터를 1 올린 값을 반환한다. INCR은 하나씩 처리되므로 동시에 호출해도 번호가 겹치지 않는다.
-func (v *valkeyIDs) Next(ctx context.Context) (int64, error) {
+func (v *valkeyIDs) Next(ctx context.Context) (id int64, err error) {
+	ctx, span := tracer.Start(ctx, "valkey INCR", trace.WithSpanKind(trace.SpanKindClient))
+	defer func() { endSpan(span, err) }()
 	p := v.client.Load()
 	if p == nil {
 		return 0, errNotConnected
