@@ -29,7 +29,7 @@
 | ch7 | 7.3 App of Apps | ✅ | 2026-12-25 | root-app이 `argocd/apps/`의 앱 3개(`notiflex-smb`, `monitoring-config`, `argo-rollouts-config`)를 관리. 등록할 때 파드가 다시 뜨지 않았고 외부 호출 384건 실패 0건. `monitoring-config`를 지우자 약 1초 만에 다시 만들어지고 대시보드는 유지됨. Helm으로 설치한 도구는 아직 옮기지 않음 |
 | ch7 | 7.4 멀티테넌시 | ✅ | 2026-12-25 | `enterprise` 네임스페이스에 앱 2개, Valkey, ResourceQuota를 만들고 비밀번호와 관리 ID를 분리. 번호가 고객별로 따로 증가하고, 상대 Valkey는 `WRONGPASS`, 상대 Key Vault 비밀번호는 `Forbidden`으로 거부됨. 외부에는 공개하지 않음 |
 | ch8 | 8.1 메시징 | ✅ | 2026-12-25 | Kafka 1대와 `notifications` 토픽까지 설치(2026-12-25). 6개 중 3개만 읽고 Kafka를 재시작한 뒤 나머지 3개를 이어 읽음. 접수 API와 워커를 배포하고, 워커를 멈춘 동안 넣은 5건이 재개 후 모두 처리됨. 카나리를 거쳐 100%로 전환하는 동안 외부 호출 909건 실패 0 |
-| ch8 | 8.2 트레이싱 | ⬜ | | Tempo와 Grafana 데이터소스까지 설치(2026-12-25). 시험 트레이스를 보내고 Tempo를 재시작한 뒤에도 조회됨. 앱에는 아직 넣지 않음 |
+| ch8 | 8.2 트레이싱 | ⬜ | | Tempo와 Grafana 데이터소스까지 설치(2026-12-25). 시험 트레이스를 보내고 Tempo를 재시작한 뒤에도 조회됨. API와 워커에 트레이싱을 넣어 `/notifications`의 Valkey, Kafka, 워커 구간이 한 트레이스로 이어짐. API는 카나리 20%에서 승인 대기 |
 | ch8 | 8.3 CronJob | ⬜ | | |
 | ch9 | 9.1 저장소 분석 | ⬜ | | |
 | ch9 | 9.2 회고 | ⬜ | | |
@@ -67,7 +67,7 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.26 | 2026-12-25 valkey-go가 요구해 1.25에서 올림 |
-| Notiflex 이미지 | sha-5832b99 (enterprise는 sha-5bb0970) | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경, 같은 코드로 카나리 배포 확인, `/notifications`와 워커 추가 |
+| Notiflex 이미지 | sha-1cf78de (카나리 20%, 나머지는 sha-5832b99. enterprise는 sha-5bb0970) | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경, 같은 코드로 카나리 배포 확인, `/notifications`와 워커 추가, 트레이싱 추가 |
 | franz-go | v1.22.5 | 2026-12-25 Kafka 클라이언트로 추가 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | kube-prometheus-stack (Helm) | 96.9.4 | 2026-12-24 설치 |
@@ -85,7 +85,7 @@
 | Kafka | 4.4.0 | 2026-12-25 설치 |
 | Valkey | 9.2.2 (차트 valkey-io/valkey 1.1.1) | 2026-12-25 설치 |
 | Secrets Store CSI Driver | v1.5.7 (Azure provider v1.8.2) | 2026-12-25 AKS 애드온으로 설치 |
-| OTel SDK | | |
+| OTel SDK (Go) | v1.48.0 | 2026-12-25 추가 |
 
 ## 현재 리소스
 
@@ -130,3 +130,5 @@
 | ch8 | Kafka가 멈춘 동안 503으로 답한 알림이 Kafka가 살아난 뒤 처리됨(로컬 시험) | 저장 여부를 모른 채 시간이 초과되기 때문. 고객이 다시 보내면 두 번 처리될 수 있음. 실제로 발송하기 전에 요청 고유 번호로 중복을 걸러야 함 |
 | ch8 | 책의 `grafana/tempo` 차트는 지원이 중단되고 Tempo 2.9에 머묾 | `grafana-community/tempo` 차트로 3.1.2 설치 |
 | ch8 | Tempo 차트에서 쓰지 않는 Jaeger 수신을 끄려고 `receivers.jaeger: null`을 넣으면 `nil pointer` 오류로 렌더링 실패 | 차트가 Jaeger 값을 항상 읽기 때문. `config` 본문을 직접 적어 OTLP만 받게 함 |
+| ch8 | 책은 `OTEL_EXPORTER_OTLP_ENDPOINT`를 `주소:4317`로만 적음 | SDK가 URL 형식을 요구하는 것으로 알고 있어 `http://`를 붙임(없는 형식은 시험하지 않음). `http://`는 암호화하지 않는다는 뜻 |
+| ch8 | 방금 보낸 트레이스가 Tempo 검색에 나오지 않음 | 검색에는 최대 약 30초 늦게 나타남. 번호로 열면 바로 보임 |

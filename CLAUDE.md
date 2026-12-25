@@ -4,7 +4,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 ## 기술 스택
 
-- 앱: Go 표준 라이브러리와 Valkey 클라이언트 `valkey-go`, Kafka 클라이언트 `franz-go` (외부 프레임워크 없음)
+- 앱: Go 표준 라이브러리와 Valkey 클라이언트 `valkey-go`, Kafka 클라이언트 `franz-go`, OpenTelemetry SDK (외부 프레임워크 없음)
 - 컨테이너: scratch 베이스 이미지, linux/amd64
 - 인프라: AKS Free 티어, 노드 1대
 - CI: GitHub Actions (OIDC 로그인, 저장된 키 없음)

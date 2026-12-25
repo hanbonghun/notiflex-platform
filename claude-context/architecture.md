@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 8.2의 Tempo 설치 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 8.2의 트레이싱 배포 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -48,6 +48,7 @@ Service valkey:6379 → Valkey x1 → 디스크 1Gi
 - 앱: Go, 포트 8080. `/id`는 Valkey의 `notiflex:id`를 `INCR`로 1 올려 만든다. Valkey에 연결할 수 없으면 `/id`만 503이고 나머지 경로는 응답한다.
 - 알림: `POST /notifications`(외부 비공개)가 Kafka의 `notifications` 토픽에 넣고 202로 답한다. `notiflex-worker`가 꺼내 처리하며, 지금은 발송 대신 로그만 남긴다. Kafka가 멈추면 이 경로만 503이다. `KAFKA_BROKER`가 없는 enterprise에는 이 경로가 없다.
 - 워커는 처리한 뒤 읽은 위치를 저장한다. 같은 알림을 두 번 처리할 수는 있고, 중복은 아직 거르지 않는다.
+- 트레이스: 요청마다 Valkey와 Kafka 구간을 기록하고, Kafka 메시지 헤더에 번호를 실어 워커까지 잇는다. 로그의 `trace_id`로 서로 찾아갈 수 있다. `/health`와 `/metrics`는 기록하지 않는다. Tempo가 멈춰도 요청 처리는 그대로다. `OTEL_EXPORTER_OTLP_ENDPOINT`가 없는 enterprise는 기록하지 않는다.
 - `/metrics`는 외부에 공개하지 않고 클러스터 안에서 Prometheus만 읽는다.
 - Pod가 내려갈 때 5초 기다린 뒤 SIGTERM을 받고, 처리 중인 요청을 최대 20초까지 마친다.
 
@@ -117,7 +118,8 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
 
 ```text
 앱 /metrics, 노드, 쿠버네티스 상태 → Prometheus ─┬→ Grafana
-Pod 로그 → Fluent Bit → Loki ────────────────────┘
+Pod 로그 → Fluent Bit → Loki ────────────────────┤
+API, 워커의 트레이스 → Tempo ────────────────────┘
                          Prometheus 알림 규칙 → Alertmanager (받을 곳 없음)
 ```
 
@@ -126,7 +128,7 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 | Prometheus | 메트릭 수집과 저장. 앱은 PodMonitor로 Pod를 직접 30초마다 수집 | 10일 또는 6GB, 디스크 8Gi |
 | Loki | 로그 저장 | 7일, 디스크 8Gi |
 | Fluent Bit | 노드의 Pod 로그를 읽어 Loki로 전송 | |
-| Tempo | 트레이스 저장. OTLP(4317, 4318)로 받는다. 아직 보내는 앱이 없다 | 24시간, 디스크 5Gi |
+| Tempo | 트레이스 저장. API와 워커가 OTLP(4317)로 보낸다. 검색에는 최대 약 30초 늦게 나타난다 | 24시간, 디스크 5Gi |
 | Grafana | 메트릭과 로그 조회. port-forward로 접속 | |
 | Alertmanager | 알림 전달. Slack 등 받을 곳은 연결하지 않음 | |
 
