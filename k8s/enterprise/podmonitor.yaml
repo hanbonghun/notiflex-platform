@@ -1,0 +1,20 @@
+# 카나리 중 새 버전과 옛 버전의 Pod를 모두 수집한다.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: notiflex-api
+  namespace: enterprise
+  labels:
+    # Prometheus가 이 라벨이 있는 PodMonitor만 읽는다.
+    release: kube-prometheus
+spec:
+  selector:
+    matchLabels:
+      app: notiflex-api
+  # 버전마다 값이 다른 라벨을 메트릭에 붙여 새 버전과 옛 버전을 구분한다.
+  podTargetLabels:
+    - rollouts-pod-template-hash
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

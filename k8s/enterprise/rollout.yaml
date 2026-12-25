@@ -1,0 +1,72 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: notiflex-api
+  namespace: enterprise
+  labels:
+    app: notiflex-api
+spec:
+  replicas: 2
+  strategy:
+    # 외부에 공개하지 않아 HTTPRoute가 없다. 요청 비율 대신 Pod 수로 나눠 2개 중 1개를 먼저 바꾼다.
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 50
+        - pause: {}   # 사람이 확인하고 승인해야 넘어간다.
+  selector:
+    matchLabels:
+      app: notiflex-api
+  template:
+    metadata:
+      labels:
+        app: notiflex-api
+    spec:
+      serviceAccountName: notiflex-api
+      containers:
+        - name: api
+          # CI가 바꾸지 않는다. notiflex에서 확인한 태그로 직접 올린다.
+          image: notiflex35130.azurecr.io/notiflex/api:sha-5bb0970
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: VALKEY_ADDR
+              value: valkey.enterprise.svc.cluster.local:6379
+            - name: VALKEY_PASSWORD_FILE
+              value: /mnt/secrets/valkey-password
+          volumeMounts:
+            - name: secrets
+              mountPath: /mnt/secrets
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # 꺼지는 Pod가 라우팅 대상에서 빠질 시간을 준 뒤 SIGTERM을 보낸다.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        # Key Vault의 비밀번호를 파일로 연결한다. 설정은 k8s/secrets/에 있다.
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: notiflex-secrets

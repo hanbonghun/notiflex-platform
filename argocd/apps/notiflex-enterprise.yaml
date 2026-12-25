@@ -1,0 +1,19 @@
+# 두 번째 고객(enterprise). Valkey는 Helm으로, SecretProviderClass는 직접 적용한다. 둘을 먼저 설치해야 앱이 뜬다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: notiflex-enterprise
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hanbonghun/notiflex-platform.git
+    targetRevision: main
+    path: k8s/enterprise
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: enterprise
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
