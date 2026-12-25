@@ -28,7 +28,7 @@
 | ch7 | 7.2 멀티 노드풀 | ⬜ | | vCPU 한도 4개를 모두 써서 `apipool`, `workerpool`, `opspool`을 노드 0대로만 생성(2026-12-25). 워크로드는 아직 분리되지 않았고 모두 `systempool`에서 실행. 임시 Pod로 nodeSelector가 맞지 않을 때의 Pending 확인. 앱의 nodeSelector는 아직 추가하지 않음 |
 | ch7 | 7.3 App of Apps | ✅ | 2026-12-25 | root-app이 `argocd/apps/`의 앱 3개(`notiflex-smb`, `monitoring-config`, `argo-rollouts-config`)를 관리. 등록할 때 파드가 다시 뜨지 않았고 외부 호출 384건 실패 0건. `monitoring-config`를 지우자 약 1초 만에 다시 만들어지고 대시보드는 유지됨. Helm으로 설치한 도구는 아직 옮기지 않음 |
 | ch7 | 7.4 멀티테넌시 | ✅ | 2026-12-25 | `enterprise` 네임스페이스에 앱 2개, Valkey, ResourceQuota를 만들고 비밀번호와 관리 ID를 분리. 번호가 고객별로 따로 증가하고, 상대 Valkey는 `WRONGPASS`, 상대 Key Vault 비밀번호는 `Forbidden`으로 거부됨. 외부에는 공개하지 않음 |
-| ch8 | 8.1 메시징 | ⬜ | | Kafka 1대와 `notifications` 토픽까지 설치(2026-12-25). 6개 중 3개만 읽고 Kafka를 재시작한 뒤 나머지 3개를 이어 읽음. 접수 API와 워커를 배포하고, 워커를 멈춘 동안 넣은 5건이 재개 후 모두 처리됨. API는 카나리 20%에서 승인 대기 |
+| ch8 | 8.1 메시징 | ✅ | 2026-12-25 | Kafka 1대와 `notifications` 토픽까지 설치(2026-12-25). 6개 중 3개만 읽고 Kafka를 재시작한 뒤 나머지 3개를 이어 읽음. 접수 API와 워커를 배포하고, 워커를 멈춘 동안 넣은 5건이 재개 후 모두 처리됨. 카나리를 거쳐 100%로 전환하는 동안 외부 호출 909건 실패 0 |
 | ch8 | 8.2 트레이싱 | ⬜ | | |
 | ch8 | 8.3 CronJob | ⬜ | | |
 | ch9 | 9.1 저장소 분석 | ⬜ | | |
@@ -66,7 +66,7 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.26 | 2026-12-25 valkey-go가 요구해 1.25에서 올림 |
-| Notiflex 이미지 | sha-5832b99 (카나리 20%, 나머지는 sha-5bb0970) | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경, 같은 코드로 카나리 배포 확인, `/notifications`와 워커 추가 |
+| Notiflex 이미지 | sha-5832b99 (enterprise는 sha-5bb0970) | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경, 같은 코드로 카나리 배포 확인, `/notifications`와 워커 추가 |
 | franz-go | v1.22.5 | 2026-12-25 Kafka 클라이언트로 추가 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | kube-prometheus-stack (Helm) | 96.9.4 | 2026-12-24 설치 |
