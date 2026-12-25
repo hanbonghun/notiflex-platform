@@ -19,7 +19,7 @@
 | ch4 | 4.2 메트릭 모니터링 | ✅ | 2026-12-24 | kube-prometheus-stack을 Helm으로 설치. 노드 CPU requests 1087m → 1307m (33%). Prometheus에 8Gi 디스크를 붙이고 10일 보관. 앱에 `/metrics`를 추가하고 ServiceMonitor로 등록해 HTTP 요청 수도 수집 |
 | ch4 | 4.3 로그 수집 | ✅ | 2026-12-24 | Loki와 Fluent Bit을 Helm으로 설치. 노드 CPU requests 1307m → 1327m (34%). Loki에 8Gi 디스크를 붙이고 7일 보관. Grafana에 데이터소스를 등록하고 `{namespace="notiflex"}` 조회 확인. 앱이 시작할 때만 로그를 남겨 요청 로그를 추가 |
 | ch4 | 4.4 알림 | ✅ | 2026-12-24 | `PodRestartTooMany` 규칙을 `k8s/smb/`에 두고 ArgoCD로 반영, Prometheus 로드 확인. promtool로 재시작 0~3회를 시험. 클러스터에서 실제로 울려 보지는 않았고, 알림을 받을 곳(Slack 등)은 연결하지 않음 |
-| ch5 | 5.2 트래픽 관리 | ⬜ | | |
+| ch5 | 5.2 트래픽 관리 | ✅ | 2026-12-25 | AKS 애플리케이션 라우팅의 Gateway API 사용. 공인 IP로 `/health`, `/version`, `/id` 응답 확인, `/metrics`는 공개하지 않음(404). HTTP만 열었고 인증 없음. 노드 CPU requests 1327m → 2527m (65%), 메모리 1826Mi → 6178Mi (52%). istiod가 500m, 2Gi씩 2개, Envoy가 100m, 128Mi씩 2개 |
 | ch5 | 5.3 무중단 배포 | ⬜ | | |
 | ch6 | 6.1 캐시 | ⬜ | | |
 | ch6 | 6.2 시크릿 관리 | ⬜ | | |
@@ -47,6 +47,7 @@
 | 메트릭 모니터링 (ch4.2) | Prometheus + Grafana | 따로 비교하지 않음 (책 구성을 따름) | 구독료가 없고, 쿠버네티스 모니터링에 널리 쓰이며, 이후 로그와 트레이스도 Grafana에서 함께 볼 수 있음 |
 | 로그 수집 (ch4.3) | Loki + Fluent Bit | 따로 비교하지 않음 (책 구성을 따름) | 라벨만 색인해 자원을 적게 쓰고, 이미 설치한 Grafana에서 메트릭과 함께 볼 수 있음 |
 | 알림 (ch4.4) | PrometheusRule + Alertmanager | Loki ruler, Grafana Alerting (책의 추천을 따름) | 4.2에서 함께 설치되어 추가 설치가 없고, 규칙을 Git에 두어 ArgoCD로 반영할 수 있음 |
+| 트래픽 관리 (ch5.2) | Gateway API (AKS 애플리케이션 라우팅) | Ingress, Istio 애드온, Application Gateway for Containers | Ingress는 기능 추가가 멈췄고 쿠버네티스가 Gateway API를 권장함. AKS가 설치와 관리를 맡고, 입구 기능만 필요해 서비스 메시는 쓰지 않음 |
 
 ## 현재 버전
 
@@ -62,6 +63,8 @@
 | Alertmanager | v0.35.1 | 2026-12-24 설치 |
 | Loki | 3.7.11 (차트 grafana-community/loki 22.6.1) | 2026-12-24 설치 |
 | Fluent Bit | 5.2.2 (차트 fluent/fluent-bit 0.59.1) | 2026-12-24 설치 |
+| Gateway API CRD | v1.5.1 | 2026-12-25 AKS가 설치 |
+| Istio (istiod, Envoy) | 1.31.4 | 2026-12-25 AKS가 설치 |
 | Kafka | | |
 | OTel SDK | | |
 
@@ -69,7 +72,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2 |
 
 ## 트러블슈팅 이력
 
@@ -84,3 +87,5 @@
 | ch4 | Loki 차트에서 `Monolithic` 모드만 지정하면 `more than zero replicas configured for both` 오류로 렌더링 실패 | 다른 모드의 `read`, `write`, `backend` replicas를 0으로 지정 |
 | ch4 | 새로 배포한 파드의 로그가 약 45초 동안 Loki에 없음 | Fluent Bit이 새 로그 파일을 주기적으로 찾기 때문. 파일을 찾은 뒤에는 처음부터 읽어 빠진 로그가 없음 |
 | ch4 | 책의 재시작 알림 `increase(...[5m]) > 2`가 재시작 2회에도 울림 | `increase`는 추정값이라 2회가 2.22로 계산될 수 있음. 기준을 2.5로 바꿔 3회부터 울리게 함 |
+| ch5 | 책의 HTTPRoute는 `/` 전체를 열어 `/metrics`까지 공개됨 | 필요한 경로만 `Exact`로 지정 |
+| ch5 | Gateway Service의 `appProtocol`이 `http`라 Azure 상태 프로브가 `/`를 확인해 실패할 수 있다고 가이드가 경고 | 실제 프로브는 노드의 `/healthz`(10256 포트)를 확인하고 있어 조치하지 않음 |
