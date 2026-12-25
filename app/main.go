@@ -9,16 +9,12 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
-	"sync/atomic"
 	"syscall"
 	"time"
 )
 
 // 빌드할 때 -ldflags로 이미지 태그를 넣는다. CI에서는 sha-<커밋 앞 7자리>가 들어간다.
 var version = "dev"
-
-// Pod마다 따로 세는 인메모리 카운터. 재시작하면 0부터 다시 시작한다.
-var counter atomic.Int64
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -40,12 +36,20 @@ func handleVersion(podName string) http.HandlerFunc {
 	}
 }
 
-func handleID(podName string) http.HandlerFunc {
+func handleID(ids idGenerator, podName string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := ids.Next(r.Context())
+		if err != nil {
+			log.Printf("ID 생성 실패: %v", err)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			writeJSON(w, map[string]string{"error": "id unavailable"})
+			return
+		}
 		writeJSON(w, struct {
 			ID          string `json:"id"`
 			GeneratedBy string `json:"generated_by"`
-		}{strconv.FormatInt(counter.Add(1), 10), podName})
+		}{strconv.FormatInt(id, 10), podName})
 	}
 }
 
@@ -75,10 +79,17 @@ func main() {
 		log.Fatalf("호스트 이름 조회 실패: %v", err)
 	}
 
+	// 쿠버네티스는 Pod를 내릴 때 SIGTERM을 보낸다.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
+	ids := &valkeyIDs{}
+	go ids.connect(ctx, os.Getenv("VALKEY_ADDR"), os.Getenv("VALKEY_PASSWORD"))
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
 	mux.HandleFunc("GET /version", handleVersion(podName))
-	mux.HandleFunc("GET /id", handleID(podName))
+	mux.HandleFunc("GET /id", handleID(ids, podName))
 	mux.HandleFunc("GET /metrics", handleMetrics)
 
 	srv := &http.Server{
@@ -90,10 +101,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("포트 열기 실패: %v", err)
 	}
-
-	// 쿠버네티스는 Pod를 내릴 때 SIGTERM을 보낸다.
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
-	defer stop()
 
 	log.Printf("notiflex-api %s 시작: %s", version, srv.Addr)
 	if err := serve(ctx, srv, ln); err != nil {

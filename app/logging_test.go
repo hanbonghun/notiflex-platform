@@ -17,7 +17,7 @@ func TestLogRequests(t *testing.T) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
-	mux.HandleFunc("GET /id", handleID("test"))
+	mux.HandleFunc("GET /id", handleID(&fakeIDs{}, "test"))
 	h := logRequests(mux)
 	for _, path := range []string{"/health", "/metrics", "/id?token=secret", "/none", "/a%0Ab"} {
 		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", path, nil))

@@ -1,0 +1,27 @@
+# valkey (valkey.io/valkey-helm) 1.1.1
+auth:
+  enabled: true
+  # 비밀번호는 Secret에만 둔다. 6.2에서 Key Vault로 옮긴다.
+  usersExistingSecret: valkey
+  aclUsers:
+    default:
+      permissions: "~* &* +@all"
+      passwordKey: valkey-password
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+# 재시작해도 번호를 이어 가도록 디스크에 저장한다.
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: managed-csi
+
+# 쓰기를 1초마다 디스크에 기록한다. 갑자기 꺼지면 마지막 약 1초를 잃을 수 있다.
+extraConfig: |
+  appendonly yes
+  appendfsync everysec
