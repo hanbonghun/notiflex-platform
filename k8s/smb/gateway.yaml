@@ -1,0 +1,38 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: notiflex-gateway
+  namespace: notiflex
+spec:
+  gatewayClassName: approuting-istio
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: notiflex-route
+  namespace: notiflex
+spec:
+  parentRefs:
+    - name: notiflex-gateway
+  rules:
+    # /metrics는 외부에 공개하지 않도록 필요한 경로만 연다
+    - matches:
+        - path:
+            type: Exact
+            value: /health
+        - path:
+            type: Exact
+            value: /version
+        - path:
+            type: Exact
+            value: /id
+      backendRefs:
+        - name: notiflex-api
+          port: 80
