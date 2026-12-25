@@ -34,5 +34,10 @@ spec:
             type: Exact
             value: /id
       backendRefs:
+        # 배포 중에는 Argo Rollouts가 비율을 바꾼다. ArgoCD는 이 차이를 무시한다.
         - name: notiflex-api
           port: 80
+          weight: 100
+        - name: notiflex-api-preview
+          port: 80
+          weight: 0

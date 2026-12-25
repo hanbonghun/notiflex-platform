@@ -16,3 +16,11 @@ spec:
     automated:
       prune: true
       selfHeal: true
+  # 카나리 배포 중 Argo Rollouts가 바꾼 비율을 차이로 보지 않아 selfHeal이 되돌리지 않는다.
+  # RespectIgnoreDifferences는 켜지 않는다. HTTPRoute에 추가한 경로까지 무시될 수 있다.
+  ignoreDifferences:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: notiflex-route
+      jqPathExpressions:
+        - .spec.rules[].backendRefs[].weight

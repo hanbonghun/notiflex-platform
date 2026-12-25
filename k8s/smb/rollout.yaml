@@ -8,13 +8,22 @@ metadata:
 spec:
   replicas: 2
   strategy:
-    blueGreen:
-      activeService: notiflex-api
-      previewService: notiflex-api-preview
-      # 새 버전을 미리보기 Service로 확인한 뒤 사람이 승인해야 전환한다.
-      autoPromotionEnabled: false
-      # 전환 후 옛 버전을 5분 남겨 두어 바로 되돌릴 수 있게 한다.
-      scaleDownDelaySeconds: 300
+    canary:
+      stableService: notiflex-api
+      canaryService: notiflex-api-preview
+      # 단계마다 HTTPRoute의 비율을 바꾼다. 플러그인 설정은 k8s/argo-rollouts/에 있다.
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoute: notiflex-route
+            namespace: notiflex
+      steps:
+        - setWeight: 20
+        - pause: {}   # 사람이 확인하고 승인해야 넘어간다.
+        - setWeight: 50
+        - pause: {duration: 30s}
+        - setWeight: 80
+        - pause: {duration: 30s}
   selector:
     matchLabels:
       app: notiflex-api

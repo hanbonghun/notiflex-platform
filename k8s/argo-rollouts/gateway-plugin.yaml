@@ -1,0 +1,41 @@
+# 카나리에서 Argo Rollouts가 HTTPRoute의 비율을 조절하게 한다. ArgoCD가 관리하지 않아 직접 적용하고,
+# ConfigMap을 바꾸면 argo-rollouts Deployment를 재시작해야 반영된다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argo-rollouts-config
+  namespace: argo-rollouts
+data:
+  # 컨트롤러가 시작할 때 내려받고 해시가 다르면 실행하지 않는다.
+  trafficRouterPlugins: |-
+    - name: "argoproj-labs/gatewayAPI"
+      location: "https://github.com/argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi/releases/download/v0.18.0/gatewayapi-plugin-linux-amd64"
+      sha256: "b18ffefd53416f3c630d655e938fdf5b5b38bbf724326e20a124556bb134720d"
+---
+# notiflex 네임스페이스의 HTTPRoute만 고칠 수 있다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argo-rollouts-gateway-plugin
+  namespace: notiflex
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["get", "list", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argo-rollouts-gateway-plugin
+  namespace: notiflex
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argo-rollouts-gateway-plugin
+subjects:
+  - kind: ServiceAccount
+    name: argo-rollouts
+    namespace: argo-rollouts
