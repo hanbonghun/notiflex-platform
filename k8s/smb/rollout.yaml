@@ -26,7 +26,7 @@ spec:
       serviceAccountName: notiflex-api
       containers:
         - name: api
-          image: notiflex35130.azurecr.io/notiflex/api:sha-41429be
+          image: notiflex35130.azurecr.io/notiflex/api:sha-9dc8b0f
           ports:
             - name: http
               containerPort: 8080
