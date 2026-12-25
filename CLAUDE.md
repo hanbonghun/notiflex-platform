@@ -51,6 +51,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - `.claude/commands/`: 커스텀 명령 (`/update-docs`)
 - `claude-context/architecture.md`: 현재 아키텍처(컴포넌트, 연결, 설정). 구성을 바꾸기 전에 읽고, 바꾼 뒤 현재 상태로 고친다
 - `docs/architecture-decisions.md`: 도구와 구조를 정한 이유(ADR). 도구를 바꾸자는 의견은 이 기록을 근거로 답한다
+- `docs/onboarding.md`: 새로 합류한 엔지니어용 안내. 배포 방법이나 접속 방법이 바뀌면 함께 고친다
 - `command-guardrails/`: 위험한 작업의 절차(사전 확인, 실행, 사후 검증). Kafka 토픽 삭제, CronJob 수동 실행, 고객 네임스페이스 삭제
 - `JOURNEY.md`: 실습 진행, 버전, 트러블슈팅 기록
 
