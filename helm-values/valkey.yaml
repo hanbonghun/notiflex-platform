@@ -1,7 +1,7 @@
 # valkey (valkey.io/valkey-helm) 1.1.1
 auth:
   enabled: true
-  # 비밀번호는 Secret에만 둔다. 6.2에서 Key Vault로 옮긴다.
+  # Valkey 서버는 이 Secret을, 앱은 Key Vault를 읽는다. 비밀번호를 바꿀 때는 둘 다 바꾼다.
   usersExistingSecret: valkey
   aclUsers:
     default:
