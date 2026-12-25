@@ -29,7 +29,7 @@
 | ch7 | 7.3 App of Apps | ✅ | 2026-12-25 | root-app이 `argocd/apps/`의 앱 3개(`notiflex-smb`, `monitoring-config`, `argo-rollouts-config`)를 관리. 등록할 때 파드가 다시 뜨지 않았고 외부 호출 384건 실패 0건. `monitoring-config`를 지우자 약 1초 만에 다시 만들어지고 대시보드는 유지됨. Helm으로 설치한 도구는 아직 옮기지 않음 |
 | ch7 | 7.4 멀티테넌시 | ✅ | 2026-12-25 | `enterprise` 네임스페이스에 앱 2개, Valkey, ResourceQuota를 만들고 비밀번호와 관리 ID를 분리. 번호가 고객별로 따로 증가하고, 상대 Valkey는 `WRONGPASS`, 상대 Key Vault 비밀번호는 `Forbidden`으로 거부됨. 외부에는 공개하지 않음 |
 | ch8 | 8.1 메시징 | ✅ | 2026-12-25 | Kafka 1대와 `notifications` 토픽까지 설치(2026-12-25). 6개 중 3개만 읽고 Kafka를 재시작한 뒤 나머지 3개를 이어 읽음. 접수 API와 워커를 배포하고, 워커를 멈춘 동안 넣은 5건이 재개 후 모두 처리됨. 카나리를 거쳐 100%로 전환하는 동안 외부 호출 909건 실패 0 |
-| ch8 | 8.2 트레이싱 | ⬜ | | |
+| ch8 | 8.2 트레이싱 | ⬜ | | Tempo와 Grafana 데이터소스까지 설치(2026-12-25). 시험 트레이스를 보내고 Tempo를 재시작한 뒤에도 조회됨. 앱에는 아직 넣지 않음 |
 | ch8 | 8.3 CronJob | ⬜ | | |
 | ch9 | 9.1 저장소 분석 | ⬜ | | |
 | ch9 | 9.2 회고 | ⬜ | | |
@@ -59,6 +59,7 @@
 | 여러 앱 관리 (ch7.3) | App of Apps | ApplicationSet, 수동 등록 | 모양이 서로 다른 앱이 몇 개뿐이라 템플릿이 필요 없고, 폴더에 파일만 추가하면 앱이 등록됨 |
 | 멀티테넌시 (ch7.4) | 네임스페이스 분리, 고객별 Valkey와 관리 ID | 공유 Valkey(책의 방식), vCluster, 클러스터 분리 | 공유하면 비밀번호가 같아 서로의 데이터를 읽을 수 있고 번호도 섞임. 클러스터를 나누기에는 vCPU 한도와 비용이 부족함 |
 | 메시징 (ch8.1) | Kafka (Strimzi, KRaft 1대) | RabbitMQ, NATS, Valkey Streams | 실무에서 많이 쓰여 배울 가치가 크고, Kafka와 토픽을 YAML로 적어 ArgoCD로 관리할 수 있음. 메시지가 디스크에 남아 워커가 멈춰도 이어서 처리함 |
+| 트레이싱 (ch8.2) | Tempo (단일 실행) | 따로 비교하지 않음 (책 구성을 따름) | 이미 쓰는 Grafana에서 메트릭, 로그와 함께 볼 수 있음. 앱이 하나뿐이라 OTel Collector 없이 앱이 OTLP로 바로 보냄 |
 
 ## 현재 버전
 
@@ -75,6 +76,7 @@
 | Alertmanager | v0.35.1 | 2026-12-24 설치 |
 | Loki | 3.7.11 (차트 grafana-community/loki 22.6.1) | 2026-12-24 설치 |
 | Fluent Bit | 5.2.2 (차트 fluent/fluent-bit 0.59.1) | 2026-12-24 설치 |
+| Tempo | 3.1.2 (차트 grafana-community/tempo 3.2.2) | 2026-12-25 설치 |
 | Gateway API CRD | v1.5.1 | 2026-12-25 AKS가 설치 |
 | Istio (istiod, Envoy) | 1.31.4 | 2026-12-25 AKS가 설치 |
 | Argo Rollouts | v1.11.0 | 2026-12-25 설치 |
@@ -89,7 +91,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x4(고객별 2개), Valkey x2(고객별 1개), Secrets Store CSI Driver, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts, Strimzi, Kafka x1, notiflex-worker x1 |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x4(고객별 2개), Valkey x2(고객별 1개), Secrets Store CSI Driver, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts, Strimzi, Kafka x1, notiflex-worker x1, Tempo |
 | apipool, workerpool, opspool | Standard_D2as_v5 | 각 0 | 없음 (vCPU 한도 때문에 노드를 늘릴 수 없음) |
 
 ## 트러블슈팅 이력
@@ -126,3 +128,5 @@
 | ch8 | 책의 예약(CPU 700m)을 쓰면 노드 예약이 약 90%가 됨 | Strimzi 100m, Kafka 250m, Topic Operator 50m으로 줄여 설치 후 82% |
 | ch8 | 책은 `/id`를 호출할 때마다 Kafka로 보내고 API가 직접 읽음 | Kafka가 멈춰도 `/id`가 동작하도록 접수 경로 `/notifications`와 워커를 따로 만듦. 라이브러리는 책의 sarama 대신 외부 의존성이 적은 franz-go 사용 |
 | ch8 | Kafka가 멈춘 동안 503으로 답한 알림이 Kafka가 살아난 뒤 처리됨(로컬 시험) | 저장 여부를 모른 채 시간이 초과되기 때문. 고객이 다시 보내면 두 번 처리될 수 있음. 실제로 발송하기 전에 요청 고유 번호로 중복을 걸러야 함 |
+| ch8 | 책의 `grafana/tempo` 차트는 지원이 중단되고 Tempo 2.9에 머묾 | `grafana-community/tempo` 차트로 3.1.2 설치 |
+| ch8 | Tempo 차트에서 쓰지 않는 Jaeger 수신을 끄려고 `receivers.jaeger: null`을 넣으면 `nil pointer` 오류로 렌더링 실패 | 차트가 Jaeger 값을 항상 읽기 때문. `config` 본문을 직접 적어 OTLP만 받게 함 |

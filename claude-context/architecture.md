@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 8.1의 알림 워커 배포 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 8.2의 Tempo 설치 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -101,8 +101,8 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
 | 앱, Service, Gateway, 앱의 알림 규칙 | `k8s/smb/` | ArgoCD (`notiflex-smb`) |
 | enterprise의 앱, Service, 자원 상한 | `k8s/enterprise/` | ArgoCD (`notiflex-enterprise`) |
 | Kafka, 토픽 | `k8s/kafka/` | ArgoCD (`kafka`). Strimzi가 읽어 Pod와 디스크를 만든다 |
-| Valkey(고객별 1대), Prometheus, Grafana, Loki, Fluent Bit, Strimzi | `helm-values/` | Helm을 직접 실행 |
-| Grafana 대시보드, Loki 데이터소스 | `k8s/monitoring/` | ArgoCD (`monitoring-config`) |
+| Valkey(고객별 1대), Prometheus, Grafana, Loki, Fluent Bit, Tempo, Strimzi | `helm-values/` | Helm을 직접 실행 |
+| Grafana 대시보드, Loki와 Tempo 데이터소스 | `k8s/monitoring/` | ArgoCD (`monitoring-config`) |
 | Key Vault 연결 설정 | `k8s/secrets/` | ID를 채워 `kubectl apply` |
 | Valkey의 Secret | Git에 없음 | `kubectl`로 생성 |
 | Argo Rollouts 플러그인과 권한 | `k8s/argo-rollouts/` | ArgoCD (`argo-rollouts-config`). ConfigMap이 바뀌면 컨트롤러를 직접 재시작 |
@@ -126,6 +126,7 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 | Prometheus | 메트릭 수집과 저장. 앱은 PodMonitor로 Pod를 직접 30초마다 수집 | 10일 또는 6GB, 디스크 8Gi |
 | Loki | 로그 저장 | 7일, 디스크 8Gi |
 | Fluent Bit | 노드의 Pod 로그를 읽어 Loki로 전송 | |
+| Tempo | 트레이스 저장. OTLP(4317, 4318)로 받는다. 아직 보내는 앱이 없다 | 24시간, 디스크 5Gi |
 | Grafana | 메트릭과 로그 조회. port-forward로 접속 | |
 | Alertmanager | 알림 전달. Slack 등 받을 곳은 연결하지 않음 | |
 
@@ -142,7 +143,7 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 | `kafka` | Strimzi, Kafka 1대 (디스크 5Gi), Topic Operator |
 | `argocd` | ArgoCD |
 | `argo-rollouts` | Argo Rollouts 컨트롤러 |
-| `monitoring` | Prometheus, Grafana, Alertmanager, Loki, Fluent Bit, node-exporter, kube-state-metrics |
+| `monitoring` | Prometheus, Grafana, Alertmanager, Loki, Fluent Bit, Tempo, node-exporter, kube-state-metrics |
 | `aks-istio-system` | istiod x2 (Azure가 관리) |
 | `kube-system` | AKS 시스템 Pod, Secrets Store CSI Driver (Azure가 관리) |
 

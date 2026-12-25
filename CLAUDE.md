@@ -16,6 +16,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - 시크릿: Key Vault, Secrets Store CSI Driver (워크로드 ID로 로그인, 저장된 키 없음)
 - 모니터링: Prometheus, Grafana (`monitoring` 네임스페이스, Helm으로 설치)
 - 로그: Loki, Fluent Bit (`monitoring` 네임스페이스, Helm으로 설치)
+- 트레이스: Tempo (`monitoring` 네임스페이스, Helm으로 설치)
 - 알림: PrometheusRule, Alertmanager (받을 곳은 아직 연결하지 않음)
 
 ## Azure 설정
