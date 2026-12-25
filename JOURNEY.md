@@ -30,7 +30,7 @@
 | ch7 | 7.4 멀티테넌시 | ✅ | 2026-12-25 | `enterprise` 네임스페이스에 앱 2개, Valkey, ResourceQuota를 만들고 비밀번호와 관리 ID를 분리. 번호가 고객별로 따로 증가하고, 상대 Valkey는 `WRONGPASS`, 상대 Key Vault 비밀번호는 `Forbidden`으로 거부됨. 외부에는 공개하지 않음 |
 | ch8 | 8.1 메시징 | ✅ | 2026-12-25 | Kafka 1대와 `notifications` 토픽까지 설치(2026-12-25). 6개 중 3개만 읽고 Kafka를 재시작한 뒤 나머지 3개를 이어 읽음. 접수 API와 워커를 배포하고, 워커를 멈춘 동안 넣은 5건이 재개 후 모두 처리됨. 카나리를 거쳐 100%로 전환하는 동안 외부 호출 909건 실패 0 |
 | ch8 | 8.2 트레이싱 | ✅ | 2026-12-25 | Tempo와 Grafana 데이터소스까지 설치(2026-12-25). 시험 트레이스를 보내고 Tempo를 재시작한 뒤에도 조회됨. API와 워커에 트레이싱을 넣어 `/notifications`의 Valkey, Kafka, 워커 구간이 한 트레이스로 이어짐. 카나리를 거쳐 100%로 전환하는 동안 외부 호출 747건 실패 0 |
-| ch8 | 8.3 CronJob | ⬜ | | |
+| ch8 | 8.3 CronJob | ✅ | 2026-12-25 | 5분마다 `/health`를 호출. 정상 주소는 `Complete`, 없는 주소는 재시도 1번 뒤 `Failed`가 되고 Prometheus에도 잡힘. `command-guardrails/`에 위험 작업 절차 3개 작성 |
 | ch9 | 9.1 저장소 분석 | ⬜ | | |
 | ch9 | 9.2 회고 | ⬜ | | |
 | ch9 | 9.3 온보딩 문서 | ⬜ | | |
@@ -60,6 +60,7 @@
 | 멀티테넌시 (ch7.4) | 네임스페이스 분리, 고객별 Valkey와 관리 ID | 공유 Valkey(책의 방식), vCluster, 클러스터 분리 | 공유하면 비밀번호가 같아 서로의 데이터를 읽을 수 있고 번호도 섞임. 클러스터를 나누기에는 vCPU 한도와 비용이 부족함 |
 | 메시징 (ch8.1) | Kafka (Strimzi, KRaft 1대) | RabbitMQ, NATS, Valkey Streams | 실무에서 많이 쓰여 배울 가치가 크고, Kafka와 토픽을 YAML로 적어 ArgoCD로 관리할 수 있음. 메시지가 디스크에 남아 워커가 멈춰도 이어서 처리함 |
 | 트레이싱 (ch8.2) | Tempo (단일 실행) | 따로 비교하지 않음 (책 구성을 따름) | 이미 쓰는 Grafana에서 메트릭, 로그와 함께 볼 수 있음. 앱이 하나뿐이라 OTel Collector 없이 앱이 OTLP로 바로 보냄 |
+| 배치 자동화 (ch8.3) | 쿠버네티스 CronJob | 외부 cron, Argo Workflows (책의 추천을 따름) | 쿠버네티스 기본 기능이라 추가 설치가 없고, 매니페스트를 ArgoCD가 관리함. 실패는 이미 있는 `KubeJobFailed` 알림이 잡음 |
 
 ## 현재 버전
 
@@ -132,3 +133,6 @@
 | ch8 | Tempo 차트에서 쓰지 않는 Jaeger 수신을 끄려고 `receivers.jaeger: null`을 넣으면 `nil pointer` 오류로 렌더링 실패 | 차트가 Jaeger 값을 항상 읽기 때문. `config` 본문을 직접 적어 OTLP만 받게 함 |
 | ch8 | 책은 `OTEL_EXPORTER_OTLP_ENDPOINT`를 `주소:4317`로만 적음 | SDK가 URL 형식을 요구하는 것으로 알고 있어 `http://`를 붙임(없는 형식은 시험하지 않음). `http://`는 암호화하지 않는다는 뜻 |
 | ch8 | 방금 보낸 트레이스가 Tempo 검색에 나오지 않음 | 검색에는 최대 약 30초 늦게 나타남. 번호로 열면 바로 보임 |
+| ch8 | `KubeJobFailed` 알림은 실패한 Job이 남아 있는 동안 계속 울림 | 서비스가 복구돼도 꺼지지 않을 수 있어 `ttlSecondsAfterFinished`로 1시간 뒤 Job을 지움 |
+| ch8 | 책의 CronJob은 `curl` 이미지에 `latest` 사용 | 내용이 바뀌지 않도록 `8.24.0`으로 고정 |
+| ch8 | 책의 고객 삭제 절차는 Application을 먼저 지우면 ArgoCD가 안의 리소스도 정리한다고 설명 | 우리 Application에는 finalizer가 없어 리소스가 그대로 남음. 매니페스트를 먼저 지워 정리한 뒤 Application을 지우도록 절차를 바꿈(실제로 삭제해 보지는 않음) |

@@ -51,6 +51,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - `.claude/commands/`: 커스텀 명령 (`/update-docs`)
 - `claude-context/architecture.md`: 현재 아키텍처(컴포넌트, 연결, 설정). 구성을 바꾸기 전에 읽고, 바꾼 뒤 현재 상태로 고친다
 - `docs/architecture-decisions.md`: 도구와 구조를 정한 이유(ADR). 도구를 바꾸자는 의견은 이 기록을 근거로 답한다
+- `command-guardrails/`: 위험한 작업의 절차(사전 확인, 실행, 사후 검증). Kafka 토픽 삭제, CronJob 수동 실행, 고객 네임스페이스 삭제
 - `JOURNEY.md`: 실습 진행, 버전, 트러블슈팅 기록
 
 ## 배포 흐름
@@ -72,5 +73,6 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 - 변경하기 전에 현재 상태를 먼저 확인한다.
 - 리소스를 만들거나 바꾸거나 지우는 명령은 내용을 설명하고 확인받은 뒤 실행한다.
+- `command-guardrails/`에 절차가 있는 작업은 먼저 그 파일을 읽고 순서대로 진행한다. 사전 확인에서 걸리면 멈추고 알린다. 절차가 없는 삭제 작업은 같은 형식으로 순서를 먼저 보여주고 확인받는다.
 - 모든 kubectl 명령에 `--context aks-notiflex`를 지정한다.
 - 키, 토큰, 비밀번호를 커밋하지 않는다. 이 저장소는 공개 상태다.

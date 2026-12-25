@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 8.2의 트레이싱 배포 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 8.3(CronJob) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -140,7 +140,7 @@ API, 워커의 트레이스 → Tempo ──────────────
 
 | 네임스페이스 | 워크로드 |
 |--------------|----------|
-| `notiflex` | notiflex-api x2 (Rollout), notiflex-worker x1, Valkey, Gateway의 Envoy x2 |
+| `notiflex` | notiflex-api x2 (Rollout), notiflex-worker x1, notiflex-healthcheck(CronJob, 5분마다 `/health` 호출), Valkey, Gateway의 Envoy x2 |
 | `enterprise` | notiflex-api x2 (Rollout), Valkey |
 | `kafka` | Strimzi, Kafka 1대 (디스크 5Gi), Topic Operator |
 | `argocd` | ArgoCD |
