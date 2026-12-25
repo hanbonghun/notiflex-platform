@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 7.4(멀티테넌시) 완료 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 8.1의 Kafka 설치 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -98,7 +98,8 @@ app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
 |------|------|-----------|
 | 앱, Service, Gateway, 앱의 알림 규칙 | `k8s/smb/` | ArgoCD (`notiflex-smb`) |
 | enterprise의 앱, Service, 자원 상한 | `k8s/enterprise/` | ArgoCD (`notiflex-enterprise`) |
-| Valkey(고객별 1대), Prometheus, Grafana, Loki, Fluent Bit | `helm-values/` | Helm을 직접 실행 |
+| Kafka, 토픽 | `k8s/kafka/` | ArgoCD (`kafka`). Strimzi가 읽어 Pod와 디스크를 만든다 |
+| Valkey(고객별 1대), Prometheus, Grafana, Loki, Fluent Bit, Strimzi | `helm-values/` | Helm을 직접 실행 |
 | Grafana 대시보드, Loki 데이터소스 | `k8s/monitoring/` | ArgoCD (`monitoring-config`) |
 | Key Vault 연결 설정 | `k8s/secrets/` | ID를 채워 `kubectl apply` |
 | Valkey의 Secret | Git에 없음 | `kubectl`로 생성 |
@@ -136,6 +137,7 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 |--------------|----------|
 | `notiflex` | notiflex-api x2 (Rollout), Valkey, Gateway의 Envoy x2 |
 | `enterprise` | notiflex-api x2 (Rollout), Valkey |
+| `kafka` | Strimzi, Kafka 1대 (디스크 5Gi), Topic Operator. 아직 쓰는 앱이 없다 |
 | `argocd` | ArgoCD |
 | `argo-rollouts` | Argo Rollouts 컨트롤러 |
 | `monitoring` | Prometheus, Grafana, Alertmanager, Loki, Fluent Bit, node-exporter, kube-state-metrics |
@@ -144,6 +146,7 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 
 ## 지금 알고 있는 약점
 
+- Kafka가 1대라 복제본이 없고, 인증과 암호화도 없다. 클러스터 안의 Pod는 누구나 접속할 수 있다.
 - 노드가 1대이고 Valkey는 고객마다 1대다. Valkey가 멈추면 `/id`가 멈춘다.
 - 네트워크 정책 기능이 꺼져 있어 NetworkPolicy를 만들어도 적용되지 않는다. ArgoCD가 설치한 NetworkPolicy도 마찬가지다.
 - Grafana 대시보드와 재시작 알림은 `notiflex`만 본다. `enterprise`는 메트릭만 수집한다.

@@ -12,6 +12,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - 외부 접근: Gateway API (AKS 애플리케이션 라우팅, istiod는 `aks-istio-system` 네임스페이스). HTTP만 열려 있고 인증은 없다
 - 고객 분리: `notiflex`와 `enterprise` 네임스페이스. 앱, Valkey, 비밀번호, 관리 ID를 따로 둔다
 - 캐시: Valkey 고객별 1대 (Helm으로 설치)
+- 메시징: Kafka 1대 (`kafka` 네임스페이스, Strimzi는 Helm으로 설치)
 - 시크릿: Key Vault, Secrets Store CSI Driver (워크로드 ID로 로그인, 저장된 키 없음)
 - 모니터링: Prometheus, Grafana (`monitoring` 네임스페이스, Helm으로 설치)
 - 로그: Loki, Fluent Bit (`monitoring` 네임스페이스, Helm으로 설치)
@@ -38,6 +39,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 
 - `app/`: Go 애플리케이션
 - `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 PodMonitor와 알림 규칙 포함)
+- `k8s/kafka/`: Kafka와 토픽 (ArgoCD `kafka`가 적용)
 - `k8s/enterprise/`: enterprise 고객의 매니페스트 (ArgoCD `notiflex-enterprise`가 적용)
 - `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD `monitoring-config`가 적용)
 - `k8s/secrets/`: Key Vault 연결 설정. 테넌트 ID가 필요해 Git에는 자리만 두고, 파일 위쪽의 명령으로 직접 적용
