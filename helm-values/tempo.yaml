@@ -1,0 +1,40 @@
+# tempo (grafana-community.github.io/helm-charts) 3.2.2. grafana/tempo 차트는 지원이 중단됐다.
+tempo:
+  retention: 24h
+  reportingEnabled: false   # 사용 통계를 외부로 보내지 않는다.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+persistence:
+  enabled: true
+  storageClassName: managed-csi
+  size: 5Gi
+
+# 차트 기본 설정에서 receivers만 바꿨다. 앱이 보내는 OTLP만 받는다.
+# 차트가 Jaeger 값을 항상 읽어 tempo.receivers.jaeger를 null로 지우면 설치가 실패한다.
+config: |
+  multitenancy_enabled: {{ .Values.tempo.multitenancyEnabled }}
+  usage_report:
+    reporting_enabled: {{ .Values.tempo.reportingEnabled }}
+  backend_scheduler:
+    provider:
+      compaction:
+        compaction:
+          block_retention: {{ .Values.tempo.retention }}
+  backend_worker:
+    compaction:
+      block_retention: {{ .Values.tempo.retention }}
+  distributor:
+    receivers:
+      otlp:
+        {{- toYaml .Values.tempo.receivers.otlp | nindent 8 }}
+  server:
+    {{- toYaml .Values.tempo.server | nindent 4 }}
+  storage:
+    {{- toYaml .Values.tempo.storage | nindent 4 }}
+  overrides:
+    {{- toYaml .Values.tempo.overrides | nindent 4 }}
