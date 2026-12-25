@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -45,6 +49,25 @@ func handleID(podName string) http.HandlerFunc {
 	}
 }
 
+// 종료 신호 뒤 처리 중인 요청을 기다리는 시간. preStop 5초와 합쳐 Pod의 종료 유예 시간(기본 30초)보다 짧아야 한다.
+const shutdownTimeout = 20 * time.Second
+
+// serve는 ctx가 끝나면 새 연결을 받지 않고 처리 중인 요청을 마친 뒤 반환한다.
+func serve(ctx context.Context, srv *http.Server, ln net.Listener) error {
+	errc := make(chan error, 1)
+	go func() { errc <- srv.Serve(ln) }()
+
+	select {
+	case err := <-errc:
+		return err
+	case <-ctx.Done():
+	}
+	log.Print("종료 신호 수신, 처리 중인 요청을 마치고 종료")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	return srv.Shutdown(shutdownCtx)
+}
+
 func main() {
 	// 쿠버네티스에서 호스트 이름은 Pod 이름과 같다.
 	podName, err := os.Hostname()
@@ -63,6 +86,18 @@ func main() {
 		Handler:           logRequests(countRequests(mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	ln, err := net.Listen("tcp", srv.Addr)
+	if err != nil {
+		log.Fatalf("포트 열기 실패: %v", err)
+	}
+
+	// 쿠버네티스는 Pod를 내릴 때 SIGTERM을 보낸다.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
 	log.Printf("notiflex-api %s 시작: %s", version, srv.Addr)
-	log.Fatal(srv.ListenAndServe())
+	if err := serve(ctx, srv, ln); err != nil {
+		log.Fatalf("서버 종료 오류: %v", err)
+	}
+	log.Print("정상 종료")
 }

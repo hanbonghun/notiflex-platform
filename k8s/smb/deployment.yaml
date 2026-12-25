@@ -32,6 +32,11 @@ spec:
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
+          # 꺼지는 Pod가 라우팅 대상에서 빠질 시간을 준 뒤 SIGTERM을 보낸다.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           resources:
             requests:
               cpu: 50m
