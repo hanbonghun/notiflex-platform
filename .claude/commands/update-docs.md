@@ -50,9 +50,10 @@ git ls-files --cached --others --exclude-standard -- '*.md' ':!.claude'
   - 3장 ADR-001~002: ArgoCD, GitHub Actions
   - 4장 ADR-003~005: Prometheus+Grafana, Loki+Fluent Bit, PrometheusRule+Alertmanager
   - 5장 ADR-006~007: Gateway API, Blue/Green
-  - 6장 ADR-008~010: Valkey, Key Vault CSI, Canary
-  - 7장 ADR-011~013: 노드풀 분리 여부, App of Apps, 멀티테넌시
-  - 8장 ADR-014~016: Kafka, Tempo, CronJob
+  - 2~3장 보강 ADR-008~010: AKS 노드 1대, scratch 이미지, 저장소 공개
+  - 6장 ADR-011~013: Valkey, Key Vault CSI, Canary
+  - 7장 ADR-014~016: 노드풀 분리 여부, App of Apps, 멀티테넌시
+  - 8장 ADR-017~019: Kafka, Tempo, CronJob
   - 실제 선택이 위와 다르면 실제 선택을 적는다.
 - **현재 버전**: 설치하거나 바뀐 컴포넌트를 조회해 채운다.
   ```bash
