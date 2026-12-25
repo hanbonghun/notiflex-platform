@@ -8,7 +8,7 @@ metadata:
   labels:
     app: notiflex-worker
 spec:
-  replicas: 0   # 토픽의 파티션이 3개라 3개까지 나눠 처리할 수 있다.
+  replicas: 1   # 토픽의 파티션이 3개라 3개까지 나눠 처리할 수 있다.
   selector:
     matchLabels:
       app: notiflex-worker
