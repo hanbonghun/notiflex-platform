@@ -218,6 +218,39 @@ data:
               "legendFormat": "{{code}}"
             }
           ]
+        },
+        {
+          "id": 7,
+          "title": "HTTP 요청 수 (초당, 버전별)",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 24
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (rollouts_pod_template_hash) (rate(http_requests_total{namespace=\"notiflex\",path!~\"/health|/metrics\"}[5m]))",
+              "legendFormat": "{{rollouts_pod_template_hash}}"
+            }
+          ]
         }
       ]
     }

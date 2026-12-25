@@ -34,7 +34,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 ## 디렉터리
 
 - `app/`: Go 애플리케이션
-- `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 ServiceMonitor와 알림 규칙 포함)
+- `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 PodMonitor와 알림 규칙 포함)
 - `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD가 관리하지 않아 `kubectl apply`로 적용)
 - `k8s/secrets/`: Key Vault 연결 설정. 테넌트 ID가 필요해 Git에는 자리만 두고, 파일 위쪽의 명령으로 직접 적용
 - `k8s/argo-rollouts/`: Argo Rollouts의 Gateway API 플러그인과 권한 (`kubectl apply`로 적용)
@@ -57,7 +57,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - 새 버전을 배포했는데 바뀌지 않으면 Rollout이 승인 대기(`Paused`)인지 먼저 본다. 이때 ArgoCD에는 `Suspended`로 표시된다.
 - 외부에 공개할 경로는 `k8s/smb/gateway.yaml`의 HTTPRoute에 하나씩 추가한다. `/metrics`는 공개하지 않는다.
 - CI가 `main`에 커밋하므로 작업 전에 `git pull`을 먼저 한다.
-- ServiceMonitor와 PrometheusRule에는 `release: kube-prometheus` 라벨을 붙인다. 없으면 Prometheus가 읽지 않는다.
+- PodMonitor, ServiceMonitor, PrometheusRule에는 `release: kube-prometheus` 라벨을 붙인다. 없으면 Prometheus가 읽지 않는다.
 
 ## 행동 규칙
 

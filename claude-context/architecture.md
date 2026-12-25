@@ -103,14 +103,15 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 
 | 도구 | 역할 | 보관 |
 |------|------|------|
-| Prometheus | 메트릭 수집과 저장. 앱은 ServiceMonitor로 30초마다 수집 | 10일 또는 6GB, 디스크 8Gi |
+| Prometheus | 메트릭 수집과 저장. 앱은 PodMonitor로 Pod를 직접 30초마다 수집 | 10일 또는 6GB, 디스크 8Gi |
 | Loki | 로그 저장 | 7일, 디스크 8Gi |
 | Fluent Bit | 노드의 Pod 로그를 읽어 Loki로 전송 | |
 | Grafana | 메트릭과 로그 조회. port-forward로 접속 | |
 | Alertmanager | 알림 전달. Slack 등 받을 곳은 연결하지 않음 | |
 
 - 알림은 `PodRestartTooMany` 하나다. `notiflex` 네임스페이스에서 5분 안에 약 3번 이상 재시작하면 울린다.
-- ServiceMonitor와 PrometheusRule은 `release: kube-prometheus` 라벨이 있어야 읽힌다.
+- 메트릭의 `rollouts_pod_template_hash` 라벨로 새 버전과 옛 버전을 구분한다.
+- PodMonitor, ServiceMonitor, PrometheusRule은 `release: kube-prometheus` 라벨이 있어야 읽힌다.
 
 ## 네임스페이스
 
@@ -129,5 +130,4 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 - 외부 접속이 HTTP뿐이고 인증이 없다.
 - 알림이 울려도 받을 곳이 없다.
 - Key Vault가 공용 네트워크에서 접속할 수 있는 상태다. 접근은 권한으로만 막는다.
-- 카나리 중에는 새 버전의 메트릭이 수집되지 않는다. ServiceMonitor가 `notiflex-api` Service만 본다.
 - 카나리 중단은 임시 네임스페이스에서만 시험했고, Valkey 강제 종료는 시험하지 않았다.
