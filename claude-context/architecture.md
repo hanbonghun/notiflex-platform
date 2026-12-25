@@ -1,6 +1,6 @@
 # 현재 아키텍처
 
-2026-12-25, 8.1의 Kafka 설치 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
+2026-12-25, 8.1의 알림 워커 배포 시점에 클러스터를 조회해 정리했다. 구성이 바뀌면 이 파일을 현재 상태로 고친다.
 
 이 저장소의 지식은 세 곳에 나눠 둔다.
 
@@ -46,6 +46,8 @@ Service valkey:6379 → Valkey x1 → 디스크 1Gi
 ```
 
 - 앱: Go, 포트 8080. `/id`는 Valkey의 `notiflex:id`를 `INCR`로 1 올려 만든다. Valkey에 연결할 수 없으면 `/id`만 503이고 나머지 경로는 응답한다.
+- 알림: `POST /notifications`(외부 비공개)가 Kafka의 `notifications` 토픽에 넣고 202로 답한다. `notiflex-worker`가 꺼내 처리하며, 지금은 발송 대신 로그만 남긴다. Kafka가 멈추면 이 경로만 503이다. `KAFKA_BROKER`가 없는 enterprise에는 이 경로가 없다.
+- 워커는 처리한 뒤 읽은 위치를 저장한다. 같은 알림을 두 번 처리할 수는 있고, 중복은 아직 거르지 않는다.
 - `/metrics`는 외부에 공개하지 않고 클러스터 안에서 Prometheus만 읽는다.
 - Pod가 내려갈 때 5초 기다린 뒤 SIGTERM을 받고, 처리 중인 요청을 최대 20초까지 마친다.
 
@@ -77,7 +79,7 @@ Service valkey:6379 → Valkey x1 → 디스크 1Gi
 
 ```text
 app/ 푸시 → GitHub Actions → ACR에 sha-<커밋 7자리> 이미지
-                  └→ k8s/smb/rollout.yaml의 태그를 바꿔 main에 커밋
+                  └→ k8s/smb/의 태그(API, 워커)를 바꿔 main에 커밋
                               ↓
           ArgoCD(notiflex-smb)가 k8s/smb/를 클러스터에 반영 (prune, selfHeal)
                               ↓
@@ -135,9 +137,9 @@ Pod 로그 → Fluent Bit → Loki ───────────────
 
 | 네임스페이스 | 워크로드 |
 |--------------|----------|
-| `notiflex` | notiflex-api x2 (Rollout), Valkey, Gateway의 Envoy x2 |
+| `notiflex` | notiflex-api x2 (Rollout), notiflex-worker x1, Valkey, Gateway의 Envoy x2 |
 | `enterprise` | notiflex-api x2 (Rollout), Valkey |
-| `kafka` | Strimzi, Kafka 1대 (디스크 5Gi), Topic Operator. 아직 쓰는 앱이 없다 |
+| `kafka` | Strimzi, Kafka 1대 (디스크 5Gi), Topic Operator |
 | `argocd` | ArgoCD |
 | `argo-rollouts` | Argo Rollouts 컨트롤러 |
 | `monitoring` | Prometheus, Grafana, Alertmanager, Loki, Fluent Bit, node-exporter, kube-state-metrics |
