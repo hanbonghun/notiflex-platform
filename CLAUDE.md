@@ -34,6 +34,7 @@ Notiflex는 B2B 알림 SaaS 플랫폼이다. 이 저장소는 앱 코드, 쿠버
 - `app/`: Go 애플리케이션
 - `k8s/smb/`: 쿠버네티스 매니페스트 (앱의 ServiceMonitor와 알림 규칙 포함)
 - `k8s/monitoring/`: Grafana 대시보드와 데이터소스 (ArgoCD가 관리하지 않아 `kubectl apply`로 적용)
+- `k8s/secrets/`: Key Vault 연결 설정. 테넌트 ID가 필요해 Git에는 자리만 두고, 파일 위쪽의 명령으로 직접 적용
 - `helm-values/`: Helm 차트 설정값
 - `.github/workflows/`: CI 파이프라인
 - `argocd/`: ArgoCD Application

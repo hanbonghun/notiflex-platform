@@ -22,7 +22,7 @@
 | ch5 | 5.2 트래픽 관리 | ✅ | 2026-12-25 | AKS 애플리케이션 라우팅의 Gateway API 사용. 공인 IP로 `/health`, `/version`, `/id` 응답 확인, `/metrics`는 공개하지 않음(404). HTTP만 열었고 인증 없음. 노드 CPU requests 1327m → 2527m (65%), 메모리 1826Mi → 6178Mi (52%). istiod가 500m, 2Gi씩 2개, Envoy가 100m, 128Mi씩 2개 |
 | ch5 | 5.3 무중단 배포 | ✅ | 2026-12-25 | Argo Rollouts로 Blue/Green 전환. 자동 승격 대신 사람이 승인하고, 옛 버전은 전환 후 5분 유지. 앱에 SIGTERM 종료 처리와 preStop 5초 추가. 단계마다 외부에서 초당 약 10회 호출해 실패 0건 확인 (총 2263건). 되돌리기는 시험하지 않음. 두 버전이 함께 떠 있을 때 노드 CPU requests 2627m (68%) |
 | ch6 | 6.1 캐시 | ✅ | 2026-12-25 | Valkey를 Helm으로 1대 설치하고 1Gi 디스크에 1초마다 기록. `/id` 번호를 `INCR`로 생성해 Pod 2개에 동시 100회 호출해도 중복 없음. 전환 중 외부 호출 338건 실패 0건. Valkey를 재시작하면 `/id`만 약 11초 503이고 번호는 이어짐. 강제 종료는 시험하지 않음. 비밀번호는 쿠버네티스 Secret에 두었고 6.2에서 Key Vault로 옮길 예정. 두 버전이 함께 떠 있을 때 노드 CPU requests 2677m (69%) |
-| ch6 | 6.2 시크릿 관리 | ⬜ | | |
+| ch6 | 6.2 시크릿 관리 | ✅ | 2026-12-25 | Valkey 비밀번호를 Key Vault로 옮기고 앱은 워크로드 ID로 읽음(저장된 키 없음). 앱 ID의 권한은 이 Key Vault의 `Key Vault Secrets User` 하나. 전환 중 외부 호출 339건 실패 0건, `/id` 번호 이어짐. 비밀번호를 바꿔도 앱 재시작 없이 다시 연결되는 것은 로컬에서만 확인. Valkey 서버는 쿠버네티스 Secret을 계속 읽으므로 교체할 때 두 곳을 함께 바꿔야 함. 애드온의 CPU requests 49m |
 | ch6 | 6.3 Canary 전환 | ⬜ | | |
 | ch7 | 7.2 멀티 노드풀 | ⬜ | | |
 | ch7 | 7.3 App of Apps | ⬜ | | |
@@ -53,6 +53,7 @@
 | 앱 이미지 (ch2.6) | Go 단일 실행 파일 + scratch | alpine 등 OS 기반 이미지 (책 구성을 따름) | 실행 파일 하나만 있으면 되어 이미지가 작고 관리할 대상이 적음 |
 | 저장소 공개 여부 (ch3.4) | 공개 | 비공개 유지 | 비공개 저장소의 Actions 무료 사용량이 소진됨. 저장된 키가 없고 나중에 비공개로 되돌릴 수 있음 |
 | 캐시 (ch6.1) | Valkey (공식 Helm 차트) | Redis, Bitnami 차트 | 라이선스가 BSD이고 Redis 명령을 그대로 쓸 수 있음. Bitnami 차트는 이미지 태그가 `latest`라 버전을 고정한 공식 차트를 사용 |
+| 시크릿 관리 (ch6.2) | Key Vault + Secrets Store CSI Driver | External Secrets Operator, Sealed Secrets, 쿠버네티스 Secret (책의 추천을 따름) | AKS 애드온이라 설치와 관리를 Azure가 맡고, 저장된 키 없이 워크로드 ID로 읽을 수 있음. 앱은 값을 쿠버네티스 Secret에 복사하지 않고 파일로 받음 |
 
 ## 현재 버전
 
@@ -60,7 +61,7 @@
 |---------|------|----------|
 | Kubernetes (AKS) | 1.36.6 | 2026-12-22 생성 |
 | Go | 1.26 | 2026-12-25 valkey-go가 요구해 1.25에서 올림 |
-| Notiflex 이미지 | sha-41429be | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경 |
+| Notiflex 이미지 | sha-9dc8b0f | 2026-12-22 v0.1.0 최초 배포, 2026-12-23 v0.1.1 `/version` 추가, 이후 CI가 sha 태그로 배포, 2026-12-24 `/metrics`와 요청 로그 추가, 2026-12-25 종료 처리 추가, 같은 코드를 로컬에서 v0.2.0으로 빌드해 Blue/Green 과정 확인, `/id`를 Valkey로 변경, 비밀번호를 Key Vault에서 읽도록 변경 |
 | ArgoCD | v3.6.7 | 2026-12-23 설치 |
 | kube-prometheus-stack (Helm) | 96.9.4 | 2026-12-24 설치 |
 | Prometheus | v3.17.0 | 2026-12-24 설치 |
@@ -72,6 +73,7 @@
 | Istio (istiod, Envoy) | 1.31.4 | 2026-12-25 AKS가 설치 |
 | Argo Rollouts | v1.11.0 | 2026-12-25 설치 |
 | Valkey | 9.2.2 (차트 valkey-io/valkey 1.1.1) | 2026-12-25 설치 |
+| Secrets Store CSI Driver | v1.5.7 (Azure provider v1.8.2) | 2026-12-25 AKS 애드온으로 설치 |
 | Kafka | | |
 | OTel SDK | | |
 
@@ -79,7 +81,7 @@
 
 | 노드풀 | 머신 타입 | 노드 수 | 주요 워크로드 |
 |--------|----------|---------|-------------|
-| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, Valkey, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts |
+| systempool | Standard_D4as_v5 | 1 | AKS 시스템 Pod, notiflex-api x2, Valkey, Secrets Store CSI Driver, ArgoCD, Prometheus, Grafana, Loki, Fluent Bit, istiod x2, Gateway(Envoy) x2, Argo Rollouts |
 
 ## 트러블슈팅 이력
 
@@ -100,3 +102,6 @@
 | ch5 | `deployment.yaml` 삭제와 `rollout.yaml` 추가를 한 커밋에 넣으면 새 Pod가 준비되기 전에 옛 Pod가 삭제될 우려 | Rollout을 먼저 배포해 요청이 옮겨진 것을 확인한 뒤 Deployment를 삭제 |
 | ch5 | 미리보기 Service에 `app: notiflex-api` 라벨을 붙이면 ServiceMonitor가 같은 Pod를 두 번 수집 | 라벨을 `app: notiflex-api-preview`로 지정 |
 | ch6 | 책의 재시도 방식(10회 실패 시 종료)이면 Valkey 장애 때 앱 전체가 재시작을 반복할 수 있음 | 백그라운드에서 계속 재시도하고, 연결되지 않은 동안 `/id`만 503을 반환 |
+| ch6 | Key Vault 역할을 부여한 직후 `az keyvault secret set`이 `Forbidden` | 역할이 전파되기 전이었음. 약 1분 뒤 다시 실행해 성공 |
+| ch6 | SecretProviderClass에 테넌트 ID가 필요한데 저장소가 공개 상태 | Git에는 자리만 비워 두고(`k8s/secrets/`) 값을 채워 직접 적용. 클러스터를 새로 만들면 다시 적용해야 함 |
+| ch6 | CI가 끝나 태그가 커밋됐는데 `gh run list`에 실행이 나타나지 않음 | GitHub 목록이 늦게 갱신된 것으로 추정. 봇의 `deploy:` 커밋으로 완료를 확인 |
